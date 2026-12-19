@@ -1,0 +1,49 @@
+{% extends "guide/base_guide.html" %}
+
+{% block title %}Platform Guide - Web Intelligence Platform{% endblock %}
+
+{% block guide_toc %}
+<div class="small fw-bold text-uppercase text-muted mt-3 mb-2">On This Page</div>
+<a href="#overview-purpose" class="guide-nav-link guide-toc-link">What This Platform Does</a>
+<a href="#overview-path" class="guide-nav-link guide-toc-link">6-Level Learning Path</a>
+<a href="#overview-journey" class="guide-nav-link guide-toc-link">End-to-End User Journey</a>
+{% endblock %}
+
+{% block guide_body %}
+<section id="overview-purpose" class="guide-card" data-guide-searchable>
+    <h2 class="h5 fw-bold mb-2">What This Platform Does</h2>
+    <p class="text-muted mb-2">
+        The <strong>Web Intelligence Platform</strong> helps a portal administrator or analyst answer three practical questions about any public website:
+    </p>
+    <ul class="mb-3">
+        <li><strong>Structure (PageRank):</strong> Which pages are the most important hubs based on how internal links point to them?</li>
+        <li><strong>Usage (Clickstream Mining):</strong> Which pages do visitors actually open, where do they enter/leave, and where do they drop off?</li>
+        <li><strong>Content (Text Mining / TF-IDF):</strong> What distinctive topics and keywords describe each page and URL section?</li>
+    </ul>
+    <div class="guide-svg-wrap">{{ diagrams.system_layers|safe }}</div>
+</section>
+
+<section id="overview-path" class="guide-card" data-guide-searchable>
+    <h2 class="h5 fw-bold mb-3">6-Level Learning Path (Zero to Advanced)</h2>
+    <div class="row g-3">
+        {% for sec in guide_sections %}
+        <div class="col-md-6">
+            <a href="{% url 'guide:section' sec.slug %}" class="d-block p-3 border rounded text-decoration-none text-dark h-100 bg-light">
+                <div class="small text-primary fw-semibold">{{ sec.group }}</div>
+                <div class="fw-bold">{{ sec.label }}</div>
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+
+<section id="overview-journey" class="guide-card" data-guide-searchable>
+    <h2 class="h5 fw-bold mb-2">End-to-End User Journey</h2>
+    <p class="text-muted mb-2">Every analysis starts with signing in, registering a permitted public URL, running a polite crawl, and inspecting the unified dashboard.</p>
+    <div class="guide-svg-wrap">{{ diagrams.user_journey|safe }}</div>
+    <div class="d-flex flex-wrap gap-2 mt-2">
+        <a href="{% url 'guide:section' 'l0-start-here' %}" class="btn btn-sm btn-primary">Start at Level 0</a>
+        <a href="{% url 'guide:section' 'business-conditions' %}" class="btn btn-sm btn-outline-secondary">View Business Conditions</a>
+    </div>
+</section>
+{% endblock %}

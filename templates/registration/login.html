@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block title %}Sign In - Web Intelligence Platform{% endblock %}
+
+{% block content %}
+<div class="wi-auth-wrapper py-3">
+    <div class="wi-auth-card">
+        <div class="row g-0">
+            <div class="col-lg-5 wi-auth-aside d-flex flex-column justify-content-center">
+                <div>
+                    <h1 class="h4 fw-bold mb-2">Web Intelligence Platform</h1>
+                    <p class="small opacity-75 mb-4">
+                        Relational MySQL analytics workspace for web structure, usage behavior, and content intelligence.
+                    </p>
+
+                    <div class="wi-auth-feature">
+                        <i class="bi bi-globe2"></i>
+                        <span>BFS Web Crawler with SSRF &amp; robots.txt safety</span>
+                    </div>
+                    <div class="wi-auth-feature">
+                        <i class="bi bi-share"></i>
+                        <span>NetworkX Directed Graph &amp; Iterative PageRank</span>
+                    </div>
+                    <div class="wi-auth-feature">
+                        <i class="bi bi-people"></i>
+                        <span>Pandas Clickstream Sessionization &amp; Usage Mining</span>
+                    </div>
+                    <div class="wi-auth-feature mb-0">
+                        <i class="bi bi-file-earmark-text"></i>
+                        <span>NLTK &amp; Scikit-learn TF-IDF Keyword Extraction</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-7 p-4 p-md-5 d-flex flex-column justify-content-center">
+                <div class="mb-4">
+                    <h2 class="h4 fw-bold mb-1">Sign in to your workspace</h2>
+                    <p class="text-muted small mb-0">
+                        Enter your Django administrator or analyst credentials to continue.
+                    </p>
+                </div>
+
+                {% if form.errors %}
+                <div class="alert alert-danger border-0 py-2 small d-flex align-items-center gap-2">
+                    <i class="bi bi-exclamation-circle-fill"></i>
+                    <span>Invalid username or password. Please try again.</span>
+                </div>
+                {% endif %}
+
+                <form method="post" action="{% url 'login' %}" data-loading>
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ next }}">
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold" for="id_username">Username</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light text-muted"><i class="bi bi-person"></i></span>
+                            <input type="text" name="username" id="id_username" class="form-control" placeholder="e.g. admin" autofocus required>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label small fw-semibold" for="id_password">Password</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light text-muted"><i class="bi bi-lock"></i></span>
+                            <input type="password" name="password" id="id_password" class="form-control" placeholder="Enter your password" required>
+                            <button class="btn btn-outline-secondary" type="button" id="togglePassword" title="Show/Hide Password">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-wi-primary w-100 py-2 fw-semibold" data-loading-text="Signing In...">
+                        <i class="bi bi-box-arrow-in-right me-1"></i> Sign In
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const toggleBtn = document.getElementById('togglePassword');
+const passwordInput = document.getElementById('id_password');
+if (toggleBtn && passwordInput) {
+    toggleBtn.addEventListener('click', function () {
+        const isHidden = passwordInput.type === 'password';
+        passwordInput.type = isHidden ? 'text' : 'password';
+        this.innerHTML = isHidden ? '<i class="bi bi-eye-slash"></i>' : '<i class="bi bi-eye"></i>';
+    });
+}
+</script>
+{% endblock %}

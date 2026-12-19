@@ -1,0 +1,707 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics Dashboard - Web Intelligence Platform{% endblock %}
+
+{% block content %}
+<div class="wi-page-header d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+            <h1 class="h4 wi-page-title mb-0">Web Intelligence Analytics Dashboard</h1>
+            {% if crawl_run %}
+            <span class="wi-pill bg-primary-subtle text-primary">
+                <i class="bi bi-check2-circle"></i> Crawl #{{ crawl_run.id }}
+            </span>
+            {% endif %}
+        </div>
+        {% if crawl_run %}
+        <div class="text-muted small">
+            <i class="bi bi-globe me-1"></i> {{ crawl_run.website.name }} ·
+            <code>{{ crawl_run.website.start_url }}</code>
+        </div>
+        {% else %}
+        <div class="text-muted small">Crawling · PageRank · Usage Mining · Text Mining · MySQL Relational Insights</div>
+        {% endif %}
+    </div>
+
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        {% if crawl_runs %}
+        <select class="form-select form-select-sm" style="width: auto;" onchange="if (this.value) window.location.href = this.value;">
+            {% for run in crawl_runs %}
+            <option value="{% url 'dashboard:detail' run.id %}" {% if crawl_run and run.id == crawl_run.id %}selected{% endif %}>
+                Crawl #{{ run.id }} — {{ run.website.name }} ({{ run.pages_crawled }}p)
+            </option>
+            {% endfor %}
+        </select>
+        {% endif %}
+
+        {% if crawl_run %}
+        <form method="post" action="{% url 'dashboard:run_all' crawl_run.id %}" data-loading>
+            {% csrf_token %}
+            <button type="submit" class="btn btn-wi-primary btn-sm" data-loading-text="Running Pipeline...">
+                <i class="bi bi-play-fill me-1"></i> Run All Analytics
+            </button>
+        </form>
+        {% endif %}
+
+        <a href="{% url 'websites:website_input' %}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-globe2 me-1"></i> Crawl New Website
+        </a>
+    </div>
+</div>
+
+{% if not crawl_run %}
+<div class="wi-hero-banner mb-4">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-8">
+            <span class="badge bg-white text-primary fw-semibold mb-2">Ready to Analyze</span>
+            <h2 class="h3 fw-bold mb-2">Welcome to the Web Intelligence Platform</h2>
+            <p class="mb-3 opacity-90">
+                No completed crawl runs exist in MySQL yet. Register any permitted HTTP/HTTPS website to run the BFS Crawler,
+                NetworkX PageRank, Pandas Usage Mining, and NLTK/Scikit-learn TF-IDF Text Mining pipeline.
+            </p>
+            <a href="{% url 'websites:website_input' %}" class="btn btn-light text-primary fw-semibold">
+                <i class="bi bi-plus-circle me-1"></i> Register &amp; Crawl Website
+            </a>
+        </div>
+        <div class="col-lg-4 text-lg-end d-none d-lg-block">
+            <i class="bi bi-diagram-3 display-1 opacity-50"></i>
+        </div>
+    </div>
+</div>
+{% else %}
+
+{% if needs_analytics %}
+<div class="alert alert-warning border-0 shadow-sm d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+        Analytics have not been run for <strong>Crawl #{{ crawl_run.id }}</strong> yet. Run PageRank, Usage Mining, and TF-IDF to populate all charts.
+    </div>
+    <form method="post" action="{% url 'dashboard:run_all' crawl_run.id %}" data-loading>
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sm btn-warning fw-semibold" data-loading-text="Running...">
+            <i class="bi bi-play-fill me-1"></i> Run All Analytics Now
+        </button>
+    </form>
+</div>
+{% endif %}
+
+{% if is_spa_shell %}
+<div class="alert alert-info alert-dismissible fade show border-0 shadow-sm mb-4" role="alert" data-auto-dismiss="10000">
+    <i class="bi bi-info-circle-fill me-2"></i>
+    <strong>Client-Side SPA Detected:</strong> Multiple URLs returned identical HTML shell titles/content. Route paths are appended to labels below for clarity.
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+</div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-2">
+        <div class="wi-kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="wi-kpi-label">Pages Crawled</div>
+                    <div class="wi-kpi-value">{{ overview.pages_crawled }}</div>
+                </div>
+                <span class="wi-icon-badge wi-icon-indigo"><i class="bi bi-file-earmark-code"></i></span>
+            </div>
+            <div class="small text-muted mt-1">of {{ crawl_run.max_pages }} max · Depth &le; {{ crawl_run.max_depth }}</div>
+            <a href="{% url 'websites:crawl_results' crawl_run.id %}" class="small text-decoration-none d-inline-block mt-1">
+                Crawl Details <i class="bi bi-arrow-right-short"></i>
+            </a>
+        </div>
+    </div>
+    <div class="col-6 col-lg-2">
+        <div class="wi-kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="wi-kpi-label">Hyperlinks</div>
+                    <div class="wi-kpi-value">{{ overview.total_links }}</div>
+                </div>
+                <span class="wi-icon-badge wi-icon-sky"><i class="bi bi-link-45deg"></i></span>
+            </div>
+            <div class="small text-muted mt-1">{{ overview.internal_links|default:0 }} int · {{ overview.external_links|default:0 }} ext</div>
+            <a href="{% url 'websites:crawl_results' crawl_run.id %}#crawl-links" class="small text-decoration-none d-inline-block mt-1">
+                View Links <i class="bi bi-arrow-right-short"></i>
+            </a>
+        </div>
+    </div>
+    <div class="col-6 col-lg-2">
+        <div class="wi-kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="wi-kpi-label">Sessions</div>
+                    <div class="wi-kpi-value">{{ overview.sessions_count }}</div>
+                </div>
+                <span class="wi-icon-badge wi-icon-emerald"><i class="bi bi-person-lines-fill"></i></span>
+            </div>
+            <div class="small text-muted mt-1">{{ usage_report.unique_visitors|default:0 }} unique visitors</div>
+            <a href="{% url 'usage_mining:detail' crawl_run.id %}" class="small text-decoration-none d-inline-block mt-1">
+                Usage Report <i class="bi bi-arrow-right-short"></i>
+            </a>
+        </div>
+    </div>
+    <div class="col-6 col-lg-2">
+        <div class="wi-kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="wi-kpi-label">Page Views</div>
+                    <div class="wi-kpi-value">{{ overview.events_count }}</div>
+                </div>
+                <span class="wi-icon-badge wi-icon-amber"><i class="bi bi-mouse2"></i></span>
+            </div>
+            <div class="small text-muted mt-1">Bounce: {{ usage_report.bounce_rate|default:0 }}% (1-page)</div>
+            <a href="{% url 'usage_mining:detail' crawl_run.id %}" class="small text-decoration-none d-inline-block mt-1">
+                Session Paths <i class="bi bi-arrow-right-short"></i>
+            </a>
+        </div>
+    </div>
+    <div class="col-6 col-lg-2">
+        <div class="wi-kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="wi-kpi-label">Keywords</div>
+                    <div class="wi-kpi-value">{{ text_report.unique_keywords|default:0 }}</div>
+                </div>
+                <span class="wi-icon-badge wi-icon-purple"><i class="bi bi-tags"></i></span>
+            </div>
+            <div class="small text-muted mt-1">Unique TF-IDF terms</div>
+            <a href="{% url 'text_mining:detail' crawl_run.id %}" class="small text-decoration-none d-inline-block mt-1">
+                Text Report <i class="bi bi-arrow-right-short"></i>
+            </a>
+        </div>
+    </div>
+    <div class="col-6 col-lg-2">
+        <div class="wi-kpi-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="wi-kpi-label">Websites</div>
+                    <div class="wi-kpi-value">{{ overview.total_websites }}</div>
+                </div>
+                <span class="wi-icon-badge wi-icon-rose"><i class="bi bi-hdd-network"></i></span>
+            </div>
+            <div class="small text-muted mt-1">{{ overview.total_crawl_runs }} crawl run{{ overview.total_crawl_runs|pluralize }}</div>
+            <a href="{% url 'websites:website_input' %}" class="small text-decoration-none d-inline-block mt-1">
+                Manage Sites <i class="bi bi-arrow-right-short"></i>
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-5">
+        <div class="wi-card h-100">
+            <div class="wi-card-header flex-column align-items-center justify-content-center text-center gap-2">
+                <span><i class="bi bi-graph-up text-primary me-2"></i>PageRank vs. Traffic</span>
+                <div class="btn-group btn-group-sm" id="prVisitsSwitcher" role="group" aria-label="Chart type">
+                    <button type="button" class="btn btn-primary" data-chart-type="combo">Combo</button>
+                    <button type="button" class="btn btn-outline-secondary" data-chart-type="bar">Bar</button>
+                    <button type="button" class="btn btn-outline-secondary" data-chart-type="line">Line</button>
+                    <button type="button" class="btn btn-outline-secondary" data-chart-type="area">Area</button>
+                    <button type="button" class="btn btn-outline-secondary" data-chart-type="scatter">Scatter</button>
+                </div>
+            </div>
+            <div class="p-3">
+                <canvas id="prVsVisitsChart" height="190"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="wi-card h-100">
+            <div class="wi-card-header flex-column align-items-center justify-content-center text-center gap-2">
+                <span><i class="bi bi-bar-chart-steps text-purple me-2"></i>Top Keywords</span>
+                <div class="btn-group btn-group-sm" id="topKwSwitcher" role="group" aria-label="Chart type">
+                    <button type="button" class="btn btn-primary" data-chart-type="hbar">Bar</button>
+                    <button type="button" class="btn btn-outline-secondary" data-chart-type="line">Line</button>
+                    <button type="button" class="btn btn-outline-secondary" data-chart-type="pie">Pie</button>
+                    <button type="button" class="btn btn-outline-secondary" data-chart-type="polar">Polar</button>
+                </div>
+            </div>
+            <div class="p-3">
+                <canvas id="topKeywordsChart" height="190"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-3">
+        <div class="wi-card h-100">
+            <div class="wi-card-header flex-column align-items-center justify-content-center text-center gap-2">
+                <span><i class="bi bi-pie-chart text-success me-2"></i>Crawl Depth</span>
+                <div class="btn-group btn-group-sm" id="depthDistSwitcher" role="group" aria-label="Chart type">
+                    <button type="button" class="btn btn-primary" data-chart-type="doughnut">Doughnut</button>
+                    <button type="button" class="btn btn-outline-secondary" data-chart-type="pie">Pie</button>
+                    <button type="button" class="btn btn-outline-secondary" data-chart-type="histogram">Histogram</button>
+                </div>
+            </div>
+            <div class="p-3 d-flex align-items-center justify-content-center">
+                <canvas id="depthDistChart" height="190"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if findings %}
+<div class="wi-card mb-4">
+    <div class="wi-card-header flex-wrap gap-2">
+        <span><i class="bi bi-lightbulb text-warning me-2"></i>Key Takeaways (All 3 Modules Combined)</span>
+        {% if findings.correlation is not None %}
+            <span class="badge bg-primary-subtle text-primary">
+                Link-to-Traffic Match: {{ findings.match_label }} (r = {{ findings.correlation }})
+            </span>
+        {% endif %}
+    </div>
+    <div class="p-3">
+        <div class="row g-3 mb-3">
+            <div class="col-md-4">
+                <div class="p-2 border rounded bg-light h-100 text-center">
+                    <div class="small text-muted fw-semibold text-uppercase">Most Important Page (PageRank)</div>
+                    <a href="{{ findings.top_structural.page.canonical_url }}" target="_blank" class="fw-semibold small mt-1 d-block text-decoration-none text-dark">
+                        {{ findings.top_structural.display_label }} <i class="bi bi-box-arrow-up-right small text-muted"></i>
+                    </a>
+                    <code class="small text-primary">{{ findings.top_structural.pagerank_score|default:"-" }}</code>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="p-2 border rounded bg-light h-100 text-center">
+                    <div class="small text-muted fw-semibold text-uppercase">Most Visited Page (Traffic)</div>
+                    <a href="{{ findings.top_popular.page.canonical_url }}" target="_blank" class="fw-semibold small mt-1 d-block text-decoration-none text-dark">
+                        {{ findings.top_popular.display_label }} <i class="bi bi-box-arrow-up-right small text-muted"></i>
+                    </a>
+                    <span class="badge bg-info-subtle text-info-emphasis">{{ findings.top_popular.visits }} visits</span>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="p-2 border rounded bg-light h-100 text-center">
+                    <div class="small text-muted fw-semibold text-uppercase">Top Keyword-Rich Page (TF-IDF)</div>
+                    <a href="{{ findings.top_distinctive.page.canonical_url }}" target="_blank" class="fw-semibold small mt-1 d-block text-decoration-none text-dark">
+                        {{ findings.top_distinctive.display_label }} <i class="bi bi-box-arrow-up-right small text-muted"></i>
+                    </a>
+                    <div class="small text-muted mt-1">{{ findings.top_distinctive.top_keywords|join:", "|default:"-" }}</div>
+                </div>
+            </div>
+        </div>
+        <p class="small text-muted mb-0">{{ findings.summary_text }}</p>
+    </div>
+</div>
+{% endif %}
+
+<div class="wi-card mb-4" data-ajax-table="dash-matrix">
+    <div class="wi-card-header flex-wrap gap-2">
+        <span>
+            <i class="bi bi-table text-primary me-2"></i>
+            Cross-Module Relational Page Intelligence
+            <span class="text-muted fw-normal small ms-1">(<code>web_pages</code> + <code>pagerank_results</code> + <code>usage_events</code> + <code>text_mining_results</code>)</span>
+        </span>
+        <form method="get" class="input-group input-group-sm" style="width: 260px;">
+            <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+            <input type="text" id="matrixFilter" name="q" value="{{ matrix_query|default:'' }}" class="form-control" placeholder="Search title or URL...">
+            <button type="submit" class="btn btn-outline-secondary">Go</button>
+        </form>
+    </div>
+    {% include "includes/pagination.html" with page_obj=page_matrix position="top" %}
+    <div class="table-responsive">
+        <table class="table wi-table align-middle mb-0" id="matrixTable">
+            <thead>
+                <tr>
+                    <th style="width: 40%;">Page Title</th>
+                    <th style="width: 7%;" class="text-nowrap">Depth</th>
+                    <th style="width: 9%;" class="text-nowrap">In-Degree</th>
+                    <th style="width: 10%;" class="text-nowrap">PageRank</th>
+                    <th style="width: 7%;" class="text-nowrap">Visits</th>
+                    <th style="width: 27%;">Top TF-IDF Keywords</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in page_matrix %}
+                <tr>
+                    <td class="small text-start">
+                        <a href="{{ row.page.canonical_url }}" target="_blank" class="fw-semibold text-decoration-none text-dark d-block">
+                            {{ row.page.title|default:row.page.canonical_url }}
+                            <i class="bi bi-box-arrow-up-right small text-muted ms-1"></i>
+                        </a>
+                        <a href="{{ row.page.canonical_url }}" target="_blank" class="text-muted font-mono small text-decoration-none text-break">
+                            {{ row.page.canonical_url }}
+                        </a>
+                    </td>
+                    <td><span class="badge bg-secondary-subtle text-secondary">D{{ row.page.crawl_depth }}</span></td>
+                    <td class="font-mono small">{{ row.in_degree }}</td>
+                    <td>
+                        {% if row.pagerank_score is not None %}
+                            <code class="text-primary">{{ row.pagerank_score }}</code>
+                        {% else %}
+                            <span class="text-muted small">-</span>
+                        {% endif %}
+                    </td>
+                    <td><span class="badge bg-info-subtle text-info-emphasis">{{ row.visits }}</span></td>
+                    <td class="small text-start">
+                        {% for kw in row.top_keywords %}
+                            <span class="wi-kw-chip me-1 mb-1">{{ kw }}</span>
+                        {% empty %}
+                            <span class="text-muted">-</span>
+                        {% endfor %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include "includes/pagination.html" with page_obj=page_matrix position="bottom" %}
+</div>
+
+{% endif %}
+
+<div class="wi-card">
+    <div class="wi-card-header flex-wrap gap-2 py-3">
+        <span class="d-flex align-items-center gap-2">
+            <span class="wi-icon-badge wi-icon-indigo" style="width: 30px; height: 30px; font-size: 0.9rem;">
+                <i class="bi bi-database"></i>
+            </span>
+            <span>ADBMS SQL Relational Reports</span>
+        </span>
+        <ul class="nav nav-pills gap-1 bg-light p-1 rounded-3 border" id="sqlReportsTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active py-1 px-3 small fw-medium" id="tab-depth-btn" data-bs-toggle="tab" data-bs-target="#tab-depth" type="button" role="tab">
+                    <i class="bi bi-layers me-1"></i>Depth &amp; Authority <span class="opacity-75 ms-1 font-mono" style="font-size: 0.72rem;">GROUP BY + AVG</span>
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link py-1 px-3 small fw-medium" id="tab-linked-btn" data-bs-toggle="tab" data-bs-target="#tab-linked" type="button" role="tab">
+                    <i class="bi bi-diagram-2 me-1"></i>Most-Linked Pages <span class="opacity-75 ms-1 font-mono" style="font-size: 0.72rem;">INNER JOIN</span>
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link py-1 px-3 small fw-medium" id="tab-visited-btn" data-bs-toggle="tab" data-bs-target="#tab-visited" type="button" role="tab">
+                    <i class="bi bi-bar-chart-line me-1"></i>Most-Visited Pages <span class="opacity-75 ms-1 font-mono" style="font-size: 0.72rem;">ORDER BY</span>
+                </button>
+            </li>
+        </ul>
+    </div>
+
+    <div class="tab-content" id="sqlReportsTabContent">
+        <div class="tab-pane fade show active" id="tab-depth" role="tabpanel">
+            <div class="d-flex flex-wrap justify-content-between align-items-center px-3 py-2 border-bottom bg-white gap-2">
+                <span class="small text-muted">Aggregates pages, average PageRank, and total visits by BFS crawl depth.</span>
+                <button class="btn btn-sm btn-outline-secondary wi-sql-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#sqlDepthCode" aria-expanded="false">
+                    <i class="bi bi-code-slash me-1"></i><span>View SQL</span>
+                </button>
+            </div>
+            <div class="collapse border-bottom px-3 py-2" id="sqlDepthCode" style="background-color: #f8fafc; border-left: 3px solid #4f46e5;">
+                <pre class="mb-0 small font-mono text-dark" style="white-space: pre-wrap; word-break: break-word;">SELECT wp.crawl_depth, COUNT(*) AS total_pages, COALESCE(ROUND(AVG(pr.pagerank_score), 6), 0) AS avg_pagerank, COALESCE(SUM(uv.visits), 0) AS total_visits
+FROM web_pages wp
+LEFT JOIN pagerank_results pr ON pr.page_id = wp.id AND pr.crawl_run_id = wp.crawl_run_id
+LEFT JOIN (SELECT ue.page_id, COUNT(*) AS visits FROM usage_events ue INNER JOIN usage_sessions us ON ue.session_id = us.id WHERE us.crawl_run_id = %s GROUP BY ue.page_id) uv ON uv.page_id = wp.id
+WHERE wp.crawl_run_id = %s GROUP BY wp.crawl_depth ORDER BY wp.crawl_depth ASC;</pre>
+            </div>
+            <div class="table-responsive">
+                <table class="table wi-table table-sm mb-0">
+                    <thead>
+                        <tr>
+                            <th>BFS Depth</th>
+                            <th>Total Pages</th>
+                            <th>Avg PageRank</th>
+                            <th>Total Visits</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in sql_reports.depth_summary %}
+                        <tr>
+                            <td><span class="badge bg-secondary-subtle text-secondary">Depth {{ row.crawl_depth }}</span></td>
+                            <td class="font-mono small"><strong>{{ row.total_pages }}</strong></td>
+                            <td><code class="text-primary">{{ row.avg_pagerank }}</code></td>
+                            <td><span class="badge bg-info-subtle text-info-emphasis">{{ row.total_visits }}</span></td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="4" class="text-muted small text-center py-3">No crawl rows yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="tab-linked" role="tabpanel" data-ajax-table="dash-sql-linked">
+            <div class="d-flex flex-wrap justify-content-between align-items-center px-3 py-2 border-bottom bg-white gap-2">
+                <span class="small text-muted">Ranks target pages by incoming internal links via <code>INNER JOIN</code>.</span>
+                <button class="btn btn-sm btn-outline-secondary wi-sql-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#sqlLinkedCode" aria-expanded="false">
+                    <i class="bi bi-code-slash me-1"></i><span>View SQL</span>
+                </button>
+            </div>
+            <div class="collapse border-bottom px-3 py-2" id="sqlLinkedCode" style="background-color: #f8fafc; border-left: 3px solid #4f46e5;">
+                <pre class="mb-0 small font-mono text-dark" style="white-space: pre-wrap; word-break: break-word;">SELECT pl.target_page_id, wp.title, wp.canonical_url, COUNT(*) AS incoming_links
+FROM page_links pl
+INNER JOIN web_pages wp ON pl.target_page_id = wp.id
+WHERE pl.target_page_id IS NOT NULL AND wp.crawl_run_id = %s
+GROUP BY pl.target_page_id, wp.title, wp.canonical_url
+ORDER BY incoming_links DESC;</pre>
+            </div>
+            {% include "includes/pagination.html" with page_obj=sql_reports.most_linked_pages position="top" %}
+            <div class="table-responsive">
+                <table class="table wi-table table-sm mb-0">
+                    <thead>
+                        <tr>
+                            <th style="width: 80%;">Target Page</th>
+                            <th style="width: 20%;">In-Links</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in sql_reports.most_linked_pages %}
+                        <tr>
+                            <td class="small text-start">
+                                <div class="fw-medium">{{ row.title|default:row.canonical_url }}</div>
+                                <div class="text-muted font-mono small text-break">{{ row.canonical_url }}</div>
+                            </td>
+                            <td><strong>{{ row.incoming_links }}</strong></td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="2" class="text-muted small text-center py-3">No link data yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% include "includes/pagination.html" with page_obj=sql_reports.most_linked_pages position="bottom" %}
+        </div>
+
+        <div class="tab-pane fade" id="tab-visited" role="tabpanel" data-ajax-table="dash-sql-visited">
+            <div class="d-flex flex-wrap justify-content-between align-items-center px-3 py-2 border-bottom bg-white gap-2">
+                <span class="small text-muted">Ranks crawled URLs by total visitor hits via <code>GROUP BY</code> + <code>ORDER BY DESC</code>.</span>
+                <button class="btn btn-sm btn-outline-secondary wi-sql-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#sqlVisitedCode" aria-expanded="false">
+                    <i class="bi bi-code-slash me-1"></i><span>View SQL</span>
+                </button>
+            </div>
+            <div class="collapse border-bottom px-3 py-2" id="sqlVisitedCode" style="background-color: #f8fafc; border-left: 3px solid #4f46e5;">
+                <pre class="mb-0 small font-mono text-dark" style="white-space: pre-wrap; word-break: break-word;">SELECT ue.page_url, COUNT(*) AS total_visits
+FROM usage_events ue
+INNER JOIN usage_sessions us ON ue.session_id = us.id
+WHERE us.crawl_run_id = %s
+GROUP BY ue.page_url
+ORDER BY total_visits DESC;</pre>
+            </div>
+            {% include "includes/pagination.html" with page_obj=sql_reports.most_visited_pages position="top" %}
+            <div class="table-responsive">
+                <table class="table wi-table table-sm mb-0">
+                    <thead>
+                        <tr>
+                            <th style="width: 80%;">Page URL</th>
+                            <th style="width: 20%;">Visits</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in sql_reports.most_visited_pages %}
+                        <tr>
+                            <td class="small text-start font-mono text-break">{{ row.page_url }}</td>
+                            <td><strong>{{ row.total_visits }}</strong></td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="2" class="text-muted small text-center py-3">No usage events yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% include "includes/pagination.html" with page_obj=sql_reports.most_visited_pages position="bottom" %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+{% if crawl_run %}
+{{ dashboard_chart_data|json_script:"dashboard-chart-data" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+Chart.defaults.font.family = "'Inter', sans-serif";
+Chart.defaults.color = '#64748b';
+
+const dashboardChartData = JSON.parse(document.getElementById('dashboard-chart-data').textContent);
+const prLabels = dashboardChartData.pr_labels;
+const prScores = dashboardChartData.pr_scores;
+const visitCounts = dashboardChartData.visit_counts;
+const kwLabels = dashboardChartData.kw_labels;
+const kwScores = dashboardChartData.kw_scores;
+const depthLabels = dashboardChartData.depth_labels;
+const depthCounts = dashboardChartData.depth_counts;
+
+let prVsVisitsInstance = null;
+WICharts.bindSwitcher('prVisitsSwitcher', function (mode) {
+    if (prVsVisitsInstance) prVsVisitsInstance.destroy();
+    const ctx = document.getElementById('prVsVisitsChart');
+    if (mode === 'scatter') {
+        const points = prScores.map(function (score, i) {
+            return { x: score, y: visitCounts[i] || 0, label: prLabels[i] };
+        });
+        prVsVisitsInstance = new Chart(ctx, {
+            type: 'scatter',
+            data: {
+                datasets: [{
+                    label: 'Pages (PageRank vs. Visits)',
+                    data: points,
+                    backgroundColor: 'rgba(79, 70, 229, 0.8)',
+                    pointRadius: 5
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label: function (c) {
+                                return (c.raw.label || '') + ': PR=' + c.raw.x + ', Visits=' + c.raw.y;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: { title: { display: true, text: 'PageRank Score' }, grid: { color: '#f1f5f9' } },
+                    y: { beginAtZero: true, title: { display: true, text: 'Visitor Hits' }, grid: { color: '#f1f5f9' } }
+                }
+            }
+        });
+        return;
+    }
+
+    const isArea = mode === 'area';
+    const isLine = mode === 'line' || isArea;
+    const baseType = isLine ? 'line' : 'bar';
+    prVsVisitsInstance = new Chart(ctx, {
+        type: baseType,
+        data: {
+            labels: prLabels,
+            datasets: [
+                {
+                    label: 'PageRank Score',
+                    data: prScores,
+                    yAxisID: 'y',
+                    backgroundColor: isLine ? 'rgba(79, 70, 229, 0.18)' : 'rgba(79, 70, 229, 0.82)',
+                    borderColor: '#4f46e5',
+                    borderWidth: isLine ? 2.5 : 0,
+                    borderRadius: 6,
+                    tension: 0.3,
+                    fill: isArea
+                },
+                {
+                    label: 'Visitor Hits',
+                    data: visitCounts,
+                    yAxisID: 'y1',
+                    type: mode === 'bar' ? 'bar' : 'line',
+                    borderColor: '#10b981',
+                    backgroundColor: mode === 'bar' ? 'rgba(16, 185, 129, 0.78)' : 'rgba(16, 185, 129, 0.15)',
+                    borderWidth: mode === 'bar' ? 0 : 2.5,
+                    borderRadius: 6,
+                    tension: 0.3,
+                    fill: isArea
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            interaction: { mode: 'index', intersect: false },
+            scales: {
+                x: { grid: { display: false }, ticks: { maxRotation: 30, font: { size: 10 } } },
+                y: { type: 'linear', position: 'left', beginAtZero: true, grid: { color: '#f1f5f9' } },
+                y1: { type: 'linear', position: 'right', beginAtZero: true, grid: { drawOnChartArea: false } }
+            }
+        }
+    });
+});
+
+let topKeywordsInstance = null;
+WICharts.bindSwitcher('topKwSwitcher', function (mode) {
+    if (topKeywordsInstance) topKeywordsInstance.destroy();
+    const ctx = document.getElementById('topKeywordsChart');
+    if (mode === 'pie' || mode === 'polar') {
+        topKeywordsInstance = new Chart(ctx, {
+            type: mode === 'polar' ? 'polarArea' : 'pie',
+            data: {
+                labels: kwLabels,
+                datasets: [{ data: kwScores, backgroundColor: WICharts.PALETTE, borderWidth: 1 }]
+            },
+            options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+        });
+        return;
+    }
+    const isLine = mode === 'line';
+    topKeywordsInstance = new Chart(ctx, {
+        type: isLine ? 'line' : 'bar',
+        data: {
+            labels: kwLabels,
+            datasets: [{
+                label: 'Max TF-IDF',
+                data: kwScores,
+                backgroundColor: isLine ? 'rgba(124, 58, 237, 0.18)' : 'rgba(124, 58, 237, 0.82)',
+                borderColor: '#7c3aed',
+                borderWidth: isLine ? 2.5 : 0,
+                borderRadius: 6,
+                tension: 0.3,
+                fill: isLine
+            }]
+        },
+        options: {
+            indexAxis: isLine ? 'x' : 'y',
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { beginAtZero: true, grid: { color: '#f1f5f9' } },
+                y: { beginAtZero: isLine, grid: { display: isLine } }
+            }
+        }
+    });
+});
+
+let depthDistInstance = null;
+WICharts.bindSwitcher('depthDistSwitcher', function (mode) {
+    if (depthDistInstance) depthDistInstance.destroy();
+    const ctx = document.getElementById('depthDistChart');
+    if (mode === 'histogram') {
+        depthDistInstance = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: depthLabels,
+                datasets: [{
+                    label: 'Pages',
+                    data: depthCounts,
+                    backgroundColor: ['#4f46e5', '#0ea5e9', '#10b981', '#f59e0b'],
+                    borderRadius: 6,
+                    barPercentage: 0.96,
+                    categoryPercentage: 0.96
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grid: { color: '#f1f5f9' } } }
+            }
+        });
+        return;
+    }
+    depthDistInstance = new Chart(ctx, {
+        type: mode === 'pie' ? 'pie' : 'doughnut',
+        data: {
+            labels: depthLabels,
+            datasets: [{
+                data: depthCounts,
+                backgroundColor: ['#4f46e5', '#0ea5e9', '#10b981', '#f59e0b'],
+                borderWidth: 0
+            }]
+        },
+        options: { responsive: true, cutout: mode === 'pie' ? '0%' : '64%', plugins: { legend: { position: 'bottom' } } }
+    });
+});
+
+const filterInput = document.getElementById('matrixFilter');
+if (filterInput) {
+    filterInput.addEventListener('input', function () {
+        const query = this.value.toLowerCase();
+        document.querySelectorAll('#matrixTable tbody tr').forEach(function (row) {
+            row.style.display = row.textContent.toLowerCase().includes(query) ? '' : 'none';
+        });
+    });
+}
+
+document.addEventListener('show.bs.collapse', function (e) {
+    if (!e.target || !e.target.id) return;
+    const btn = document.querySelector('.wi-sql-toggle[data-bs-target="#' + e.target.id + '"] span');
+    if (btn) btn.textContent = 'Hide SQL';
+});
+document.addEventListener('hide.bs.collapse', function (e) {
+    if (!e.target || !e.target.id) return;
+    const btn = document.querySelector('.wi-sql-toggle[data-bs-target="#' + e.target.id + '"] span');
+    if (btn) btn.textContent = 'View SQL';
+});
+</script>
+{% endif %}
+{% endblock %}

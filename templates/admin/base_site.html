@@ -1,0 +1,173 @@
+{% extends "admin/base.html" %}
+{% load static %}
+
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | Web Intelligence DB Console{% endblock %}
+
+{% block extrahead %}
+{{ block.super }}
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+    :root,
+    html[data-theme="dark"],
+    html[data-theme="light"],
+    html[data-theme="auto"] {
+        --primary: #4f46e5;
+        --secondary: #312e81;
+        --accent: #e0e7ff;
+        --primary-fg: #ffffff;
+        --body-fg: #0f172a;
+        --body-bg: #f4f6fb;
+        --body-quiet-color: #64748b;
+        --body-loud-color: #0f172a;
+        --header-color: #ffffff;
+        --header-bg: #1e1b4b;
+        --header-link-color: #e0e7ff;
+        --breadcrumbs-fg: #475569;
+        --breadcrumbs-link-fg: #4f46e5;
+        --breadcrumbs-bg: #ffffff;
+        --link-fg: #4f46e5;
+        --link-hover-color: #3730a3;
+        --link-selected-fg: #312e81;
+        --hairline-color: #e2e8f0;
+        --border-color: #e2e8f0;
+        --darkened-bg: #ffffff;
+        --selected-bg: #eef2ff;
+        --selected-row: #eef2ff;
+        --button-fg: #ffffff;
+        --button-bg: #4f46e5;
+        --button-hover-bg: #4338ca;
+        --default-button-bg: #4f46e5;
+        --default-button-hover-bg: #4338ca;
+        --object-tools-fg: #ffffff;
+        --object-tools-bg: #4f46e5;
+        --object-tools-hover-bg: #4338ca;
+        --close-button-bg: #64748b;
+        --delete-button-bg: #dc2626;
+        --delete-button-hover-bg: #b91c1c;
+        --message-success-bg: #ecfdf5;
+        --message-warning-bg: #fffbeb;
+        --message-error-bg: #fef2f2;
+    }
+
+    body {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+        background-color: #f4f6fb !important;
+        color: #0f172a !important;
+    }
+
+    #header {
+        background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%) !important;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        box-shadow: 0 4px 20px rgba(15, 23, 42, 0.14);
+        padding: 12px 28px !important;
+    }
+
+    #site-name a {
+        color: #ffffff !important;
+        font-weight: 700 !important;
+        letter-spacing: -0.02em;
+        font-size: 1.08rem !important;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .wi-admin-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background: linear-gradient(135deg, #6366f1, #0ea5e9);
+        color: #ffffff;
+        font-size: 0.85rem;
+        font-weight: 700;
+    }
+
+    .wi-back-btn {
+        display: inline-block;
+        background: rgba(255, 255, 255, 0.12);
+        color: #ffffff !important;
+        padding: 4px 10px;
+        border-radius: 6px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        text-decoration: none !important;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        margin-right: 10px;
+    }
+
+    .wi-back-btn:hover {
+        background: rgba(255, 255, 255, 0.22);
+    }
+
+    .theme-toggle {
+        display: none !important;
+    }
+
+    div.breadcrumbs {
+        background: #ffffff !important;
+        border-bottom: 1px solid #e5e9f2 !important;
+        padding: 10px 28px !important;
+        font-size: 0.85rem !important;
+    }
+
+    #content {
+        padding: 24px 28px !important;
+    }
+
+    .module {
+        background: #ffffff !important;
+        border: 1px solid #e5e9f2 !important;
+        border-radius: 12px !important;
+        box-shadow: 0 4px 16px rgba(15, 23, 42, 0.035) !important;
+        overflow: hidden !important;
+        margin-bottom: 20px !important;
+    }
+
+    .module h2,
+    .module caption,
+    .inline-group h2 {
+        background: #f8fafc !important;
+        color: #1e293b !important;
+        border-bottom: 1px solid #e5e9f2 !important;
+        font-weight: 700 !important;
+        font-size: 0.82rem !important;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        padding: 10px 14px !important;
+    }
+
+    .module caption a.section {
+        color: #1e293b !important;
+    }
+
+    #content-related {
+        background: #ffffff !important;
+        border: 1px solid #e5e9f2 !important;
+        border-radius: 12px !important;
+        box-shadow: 0 4px 16px rgba(15, 23, 42, 0.035) !important;
+    }
+
+    #content-related h2 {
+        background: #f8fafc !important;
+        color: #1e293b !important;
+        border-bottom: 1px solid #e5e9f2 !important;
+    }
+</style>
+{% endblock %}
+
+{% block branding %}
+<div id="site-name">
+    <a href="{% url 'admin:index' %}">
+        <span class="wi-admin-badge">WI</span>
+        <span>{{ site_header|default:_('Web Intelligence Platform · DB Console') }}</span>
+    </a>
+</div>
+{% endblock %}
+
+{% block userlinks %}
+<a href="{% url 'dashboard:index' %}" class="wi-back-btn">&larr; Back to Dashboard</a>
+{{ block.super }}
+{% endblock %}

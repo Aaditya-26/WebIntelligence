@@ -1,0 +1,287 @@
+{% extends "base.html" %}
+
+{% block title %}Crawl #{{ crawl_run.id }} Results - Web Intelligence Platform{% endblock %}
+
+{% block content %}
+<div class="wi-page-header d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+            <h1 class="h4 wi-page-title mb-0">Crawl Run #{{ crawl_run.id }} — {{ crawl_run.website.name }}</h1>
+            <span class="badge {% if crawl_run.status == 'completed' %}bg-success-subtle text-success{% else %}bg-danger-subtle text-danger{% endif %}">
+                {{ crawl_run.get_status_display }}
+            </span>
+        </div>
+        <div class="text-muted small">
+            Start URL: <code>{{ crawl_run.website.start_url }}</code> ·
+            Mode: <span class="badge bg-info-subtle text-info-emphasis">{{ crawl_run.website.get_analysis_mode_display }}</span> ·
+            Skip Query Traps: <span class="badge {% if crawl_run.skip_query_urls %}bg-success-subtle text-success{% else %}bg-secondary-subtle text-secondary{% endif %}">{% if crawl_run.skip_query_urls %}On{% else %}Off{% endif %}</span>
+        </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        {% if crawl_run.status == 'completed' %}
+        <form method="post" action="{% url 'pagerank:run' crawl_run.id %}" data-loading>
+            {% csrf_token %}
+            <button type="submit" class="btn btn-wi-primary btn-sm" data-loading-text="Ranking...">
+                <i class="bi bi-share me-1"></i> Run PageRank
+            </button>
+        </form>
+        <a href="{% url 'pagerank:detail' crawl_run.id %}" class="btn btn-outline-primary btn-sm">PageRank</a>
+        <a href="{% url 'usage_mining:detail' crawl_run.id %}" class="btn btn-outline-primary btn-sm">Usage Mining</a>
+        <a href="{% url 'text_mining:detail' crawl_run.id %}" class="btn btn-outline-primary btn-sm">Text Mining</a>
+        <a href="{% url 'dashboard:detail' crawl_run.id %}" class="btn btn-success btn-sm">
+            <i class="bi bi-speedometer2 me-1"></i> Dashboard
+        </a>
+        {% endif %}
+        <a href="{% url 'websites:website_input' %}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i> Crawler
+        </a>
+    </div>
+</div>
+
+{% if crawl_run.status == 'pending' or crawl_run.status == 'running' %}
+<div class="wi-card p-3 mb-4" id="crawlProgressCard">
+    <div class="d-flex justify-content-between align-items-center mb-2 small">
+        <span class="fw-semibold text-primary">
+            <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+            Crawl in progress...
+        </span>
+        <span class="font-mono" id="crawlProgressCount">{{ crawl_run.pages_crawled }} / {{ crawl_run.max_pages }} pages</span>
+    </div>
+    <div class="progress" style="height: 10px;">
+        <div class="progress-bar progress-bar-striped progress-bar-animated" id="crawlProgressBar" role="progressbar" style="width: {% widthratio crawl_run.pages_crawled crawl_run.max_pages 100 %}%;"></div>
+    </div>
+</div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="wi-kpi-card h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="wi-kpi-label">Pages Crawled</div>
+                    <div class="wi-kpi-value">{{ total_pages_count|default:pages.paginator.count }}</div>
+                </div>
+                <span class="wi-icon-badge wi-icon-indigo"><i class="bi bi-files"></i></span>
+            </div>
+            <div class="small text-muted mt-1">Max {{ crawl_run.max_pages }}p · Depth {{ crawl_run.max_depth }}</div>
+            <a href="{% url 'websites:export_pages' crawl_run.id %}" class="small text-decoration-none d-inline-block mt-1">
+                Export Pages CSV <i class="bi bi-arrow-right-short"></i>
+            </a>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="wi-kpi-card h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="wi-kpi-label">Total Links</div>
+                    <div class="wi-kpi-value">{{ total_links_count }}</div>
+                </div>
+                <span class="wi-icon-badge wi-icon-sky"><i class="bi bi-link-45deg"></i></span>
+            </div>
+            <div class="small text-muted mt-1">{{ internal_links_count }} int · {{ external_links_count }} ext</div>
+            <a href="#crawl-links" class="small text-decoration-none d-inline-block mt-1">
+                View Hyperlinks <i class="bi bi-arrow-right-short"></i>
+            </a>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="wi-kpi-card h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="wi-kpi-label">Internal Links</div>
+                    <div class="wi-kpi-value text-primary">{{ internal_links_count }}</div>
+                </div>
+                <span class="wi-icon-badge wi-icon-emerald"><i class="bi bi-diagram-2"></i></span>
+            </div>
+            <div class="small text-muted mt-1">Graph edges for PageRank</div>
+            <a href="{% url 'pagerank:detail' crawl_run.id %}" class="small text-decoration-none d-inline-block mt-1">
+                PageRank Graph <i class="bi bi-arrow-right-short"></i>
+            </a>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="wi-kpi-card h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="wi-kpi-label">External Links</div>
+                    <div class="wi-kpi-value">{{ external_links_count }}</div>
+                </div>
+                <span class="wi-icon-badge wi-icon-amber"><i class="bi bi-box-arrow-up-right"></i></span>
+            </div>
+            <div class="small text-muted mt-1">Outbound domain references</div>
+            <a href="{% url 'websites:export_links' crawl_run.id %}" class="small text-decoration-none d-inline-block mt-1">
+                Export Links CSV <i class="bi bi-arrow-right-short"></i>
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="wi-card mb-4">
+    <div class="wi-card-header">
+        <span><i class="bi bi-layers text-primary me-2"></i>BFS Depth Distribution</span>
+    </div>
+    <div class="p-3 d-flex flex-wrap gap-2">
+        {% for row in depth_stats %}
+            <span class="wi-kw-chip">
+                <span class="badge bg-primary">Depth {{ row.crawl_depth }}</span>
+                <strong>{{ row.page_count }}</strong> pages
+            </span>
+        {% empty %}
+            <span class="text-muted small">No depth records available.</span>
+        {% endfor %}
+    </div>
+</div>
+
+{% if is_spa_shell %}
+<div class="alert alert-info alert-dismissible fade show border-0 shadow-sm mb-4" role="alert" data-auto-dismiss="10000">
+    <i class="bi bi-info-circle-fill me-2"></i>
+    <strong>Client-Side SPA Detected:</strong> Multiple URLs returned identical HTML title/content because this website renders routes with browser JavaScript. Page labels below include the URL path so you can still distinguish each route.
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+</div>
+{% endif %}
+
+{% if crawl_run.error_summary %}
+<div class="wi-card mb-4">
+    <div class="wi-card-header">
+        <span><i class="bi bi-exclamation-diamond text-warning me-2"></i>Crawl Log (Errors &amp; Skipped URLs)</span>
+    </div>
+    <div class="p-3">
+        <pre class="mb-0 small font-mono text-muted" style="white-space: pre-wrap;">{{ crawl_run.error_summary }}</pre>
+    </div>
+</div>
+{% endif %}
+
+<div class="wi-card mb-4" data-ajax-table="crawl-pages">
+    <div class="wi-card-header flex-wrap gap-2">
+        <span><i class="bi bi-file-earmark-text text-primary me-2"></i>Crawled Pages (<code>web_pages</code>)</span>
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-light text-dark border">{{ total_pages_count|default:pages.paginator.count }} rows</span>
+            <a href="{% url 'websites:export_pages' crawl_run.id %}" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-download me-1"></i>Export CSV
+            </a>
+        </div>
+    </div>
+    {% include "includes/pagination.html" with page_obj=pages position="top" %}
+    <div class="table-responsive">
+        <table class="table wi-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th class="text-center" style="width: 7%;">ID</th>
+                    <th class="text-center" style="width: 7%;">Depth</th>
+                    <th class="text-center" style="width: 7%;">Status</th>
+                    <th class="text-start" style="width: 21%;">Page Title</th>
+                    <th class="text-start" style="width: 26%;">Canonical URL</th>
+                    <th class="text-start" style="width: 32%;">Extracted Text Preview</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in pages %}
+                <tr>
+                    <td class="text-center font-mono small">#{{ item.obj.id }}</td>
+                    <td class="text-center"><span class="badge bg-secondary-subtle text-secondary">D{{ item.obj.crawl_depth }}</span></td>
+                    <td class="text-center"><span class="badge bg-success-subtle text-success">{{ item.obj.status_code }}</span></td>
+                    <td class="text-start fw-semibold small">{{ item.display_label|default:"(No title)" }}</td>
+                    <td class="text-start small font-mono text-break">
+                        <a href="{{ item.obj.canonical_url }}" target="_blank" class="text-decoration-none">{{ item.obj.canonical_url }}</a>
+                    </td>
+                    <td class="text-start small text-muted">{{ item.content_preview|default:item.obj.content|truncatechars:180 }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="text-center text-muted py-3">No pages stored for this crawl run.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include "includes/pagination.html" with page_obj=pages position="bottom" %}
+</div>
+
+<div class="wi-card" id="crawl-links" data-ajax-table="crawl-links">
+    <div class="wi-card-header flex-wrap gap-2">
+        <span><i class="bi bi-diagram-3 text-primary me-2"></i>Extracted Hyperlinks (<code>page_links</code>, showing {{ links|length }} of {{ total_links_count }})</span>
+        <a href="{% url 'websites:export_links' crawl_run.id %}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-download me-1"></i>Export CSV
+        </a>
+    </div>
+    {% include "includes/pagination.html" with page_obj=links position="top" %}
+    <div class="table-responsive">
+        <table class="table wi-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th class="text-start" style="width: 24%;">Source Page</th>
+                    <th class="text-start" style="width: 40%;">Target Page / URL</th>
+                    <th class="text-start" style="width: 24%;">Anchor Text</th>
+                    <th class="text-center" style="width: 12%;">Scope</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for link in links %}
+                <tr>
+                    <td class="text-start small fw-medium">
+                        <a href="{{ link.source_page.canonical_url }}" target="_blank" rel="noopener noreferrer" class="text-decoration-none text-dark">
+                            {{ link.source_page.title|default:link.source_page.canonical_url|truncatechars:40 }}
+                        </a>
+                    </td>
+                    <td class="text-start small text-break">
+                        {% if link.target_page %}
+                            <a href="{{ link.target_url }}" target="_blank" rel="noopener noreferrer" class="fw-semibold text-decoration-none text-dark d-block">
+                                {{ link.target_page.title|truncatechars:45 }}
+                            </a>
+                            <a href="{{ link.target_url }}" target="_blank" rel="noopener noreferrer" class="text-muted font-mono small text-decoration-none">
+                                {{ link.target_url }}
+                            </a>
+                        {% else %}
+                            <a href="{{ link.target_url }}" target="_blank" rel="noopener noreferrer" class="font-mono text-decoration-none">
+                                {{ link.target_url }}
+                            </a>
+                        {% endif %}
+                    </td>
+                    <td class="text-start small">{{ link.anchor_text|default:"-"|truncatechars:45 }}</td>
+                    <td class="text-center">
+                        {% if link.is_internal %}
+                            <span class="badge bg-primary-subtle text-primary">Internal</span>
+                        {% else %}
+                            <span class="badge bg-secondary-subtle text-secondary">External</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" class="text-center text-muted py-3">No hyperlinks extracted.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include "includes/pagination.html" with page_obj=links position="bottom" %}
+</div>
+{% if crawl_run.status == 'pending' or crawl_run.status == 'running' %}
+<script>
+(function () {
+    const statusUrl = "{% url 'websites:crawl_status' crawl_run.id %}";
+    const bar = document.getElementById('crawlProgressBar');
+    const countEl = document.getElementById('crawlProgressCount');
+    const pollTimer = setInterval(function () {
+        fetch(statusUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(function (resp) { return resp.ok ? resp.json() : null; })
+            .then(function (data) {
+                if (!data) return;
+                if (countEl) {
+                    countEl.textContent = data.pages_crawled + ' / ' + data.max_pages + ' pages';
+                }
+                if (bar && data.max_pages > 0) {
+                    const pct = Math.min(100, Math.round((data.pages_crawled / data.max_pages) * 100));
+                    bar.style.width = pct + '%';
+                }
+                if (data.status !== 'pending' && data.status !== 'running') {
+                    clearInterval(pollTimer);
+                    window.location.reload();
+                }
+            })
+            .catch(function () {});
+    }, 2000);
+})();
+</script>
+{% endif %}
+{% endblock %}

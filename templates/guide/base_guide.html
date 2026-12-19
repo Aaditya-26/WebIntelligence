@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'guide/guide.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="wi-page-header d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+        <h1 class="h4 wi-page-title">Web Intelligence Platform — Complete Guide</h1>
+        <div class="text-muted small">
+            Zero-to-advanced documentation covering architecture, all 4 mining modules, ADBMS design, and live business rules.
+        </div>
+    </div>
+    <div class="d-flex gap-2 guide-no-print">
+        <a href="{% url 'guide:print_all' %}" class="btn btn-outline-secondary btn-sm">Print / Save All as PDF</a>
+        <a href="{% url 'dashboard:index' %}" class="btn btn-outline-primary btn-sm">Back to Dashboard</a>
+    </div>
+</div>
+
+<div class="guide-shell">
+    <aside class="guide-sidebar guide-no-print">
+        <div class="mb-3">
+            <input type="search" id="guideSearchInput" class="form-control form-control-sm" placeholder="Filter sections on page...">
+        </div>
+        <div class="small fw-bold text-uppercase text-muted mb-2">Overview</div>
+        <a href="{% url 'guide:index' %}" class="guide-nav-link {% if active_slug == 'overview' %}active{% endif %}">Start Overview</a>
+        <div class="small fw-bold text-uppercase text-muted mt-3 mb-2">Learning Path (L0–L5)</div>
+        {% for sec in guide_sections %}
+            {% if sec.group == 'Learning Path' %}
+            <a href="{% url 'guide:section' sec.slug %}" class="guide-nav-link {% if active_slug == sec.slug %}active{% endif %}">{{ sec.label }}</a>
+            {% endif %}
+        {% endfor %}
+        <div class="small fw-bold text-uppercase text-muted mt-3 mb-2">Reference</div>
+        {% for sec in guide_sections %}
+            {% if sec.group == 'Reference' %}
+            <a href="{% url 'guide:section' sec.slug %}" class="guide-nav-link {% if active_slug == sec.slug %}active{% endif %}">{{ sec.label }}</a>
+            {% endif %}
+        {% endfor %}
+        {% block guide_toc %}{% endblock %}
+    </aside>
+
+    <div class="guide-main">
+        {% block guide_body %}{% endblock %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'guide/guide.js' %}"></script>
+{% endblock %}

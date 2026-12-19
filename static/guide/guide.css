@@ -1,0 +1,110 @@
+.guide-shell {
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+}
+
+.guide-sidebar {
+    position: sticky;
+    top: 5.25rem;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 1rem;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+}
+
+.guide-nav-link {
+    display: block;
+    padding: 0.45rem 0.65rem;
+    border-radius: 8px;
+    color: #334155;
+    text-decoration: none;
+    font-size: 0.875rem;
+    margin-bottom: 0.2rem;
+}
+
+.guide-nav-link:hover,
+.guide-nav-link.active {
+    background: #eef2ff;
+    color: #3730a3;
+    font-weight: 600;
+}
+
+.guide-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1.25rem;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+}
+
+.guide-svg-wrap {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 0.85rem;
+    margin: 1rem 0;
+    overflow-x: auto;
+}
+
+.guide-svg-wrap svg {
+    width: 100%;
+    height: auto;
+    max-width: 780px;
+    display: block;
+    margin: 0 auto;
+}
+
+.guide-qa details {
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 0.6rem 0.9rem;
+    margin-bottom: 0.5rem;
+    background: #f8fafc;
+}
+
+.guide-qa summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: #1e293b;
+}
+
+.guide-code-ref {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.82rem;
+    background: #f1f5f9;
+    padding: 0.12rem 0.38rem;
+    border-radius: 4px;
+    color: #0f172a;
+}
+
+@media (max-width: 991.98px) {
+    .guide-shell {
+        grid-template-columns: 1fr;
+    }
+    .guide-sidebar {
+        position: static;
+    }
+}
+
+@media print {
+    .wi-navbar,
+    .wi-footer,
+    .guide-sidebar,
+    .guide-no-print {
+        display: none !important;
+    }
+    .guide-shell {
+        display: block;
+    }
+    .guide-card {
+        border: 1px solid #cbd5e1;
+        break-inside: avoid;
+    }
+    body {
+        background: #ffffff !important;
+    }
+}

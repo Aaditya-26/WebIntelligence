@@ -1,0 +1,601 @@
+{% extends "base.html" %}
+
+{% block title %}PageRank Analysis - Web Intelligence Platform{% endblock %}
+
+{% block content %}
+<div class="wi-page-header d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+        <h1 class="h4 wi-page-title">PageRank &amp; Hyperlink Graph Analysis</h1>
+        {% if crawl_run %}
+        <div class="text-muted small">
+            Crawl #{{ crawl_run.id }} · {{ crawl_run.website.name }} · <code>{{ crawl_run.website.start_url }}</code>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if crawl_runs %}
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <select class="form-select form-select-sm" style="width: auto;" onchange="if (this.value) window.location.href = this.value;">
+            {% for run in crawl_runs %}
+            <option value="{% url 'pagerank:detail' run.id %}" {% if crawl_run and run.id == crawl_run.id %}selected{% endif %}>
+                Crawl #{{ run.id }} — {{ run.website.name }} ({{ run.pages_crawled }}p)
+            </option>
+            {% endfor %}
+        </select>
+
+        {% if crawl_run %}
+        <form method="post" action="{% url 'pagerank:run' crawl_run.id %}" class="d-flex align-items-center gap-2" data-loading>
+            {% csrf_token %}
+            <div class="input-group input-group-sm" style="width: 148px;">
+                <span class="input-group-text">Damping</span>
+                <input type="number" name="damping" value="{{ damping }}" min="0.10" max="0.99" step="0.05" class="form-control">
+            </div>
+            <button type="submit" class="btn btn-wi-primary btn-sm" data-loading-text="Calculating...">
+                <i class="bi bi-calculator me-1"></i> Calculate PageRank
+            </button>
+        </form>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+{% if not crawl_run %}
+<div class="wi-card p-4 text-center">
+    <i class="bi bi-share display-5 text-muted mb-2 d-block"></i>
+    <p class="mb-2 text-muted">No completed crawls found yet.</p>
+    <a href="{% url 'websites:website_input' %}" class="btn btn-wi-primary btn-sm">Go to Websites &amp; Crawler</a>
+</div>
+{% else %}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="wi-kpi-card h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="wi-kpi-label">Graph Nodes</div>
+                    <div class="wi-kpi-value">{{ total_nodes }}</div>
+                </div>
+                <span class="wi-icon-badge wi-icon-indigo"><i class="bi bi-circle-square"></i></span>
+            </div>
+            <div class="small text-muted mt-1">Crawled internal pages</div>
+            <a href="{% url 'websites:crawl_results' crawl_run.id %}" class="small text-decoration-none d-inline-block mt-1">
+                Crawl Details <i class="bi bi-arrow-right-short"></i>
+            </a>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="wi-kpi-card h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="wi-kpi-label">Directed Edges</div>
+                    <div class="wi-kpi-value">{{ total_edges }}</div>
+                </div>
+                <span class="wi-icon-badge wi-icon-sky"><i class="bi bi-arrow-left-right"></i></span>
+            </div>
+            <div class="small text-muted mt-1">Internal hyperlink edges</div>
+            <a href="{% url 'websites:crawl_results' crawl_run.id %}#crawl-links" class="small text-decoration-none d-inline-block mt-1">
+                View Links <i class="bi bi-arrow-right-short"></i>
+            </a>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="wi-kpi-card h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="wi-kpi-label">Top PageRank</div>
+                    <div class="wi-kpi-value text-primary">{% if top_result %}{{ top_result.pagerank_score|floatformat:4 }}{% else %}-{% endif %}</div>
+                </div>
+                <span class="wi-icon-badge wi-icon-emerald"><i class="bi bi-trophy"></i></span>
+            </div>
+            <div class="small text-muted text-truncate mt-1" title="{{ top_result.page.title|default:'-' }}">
+                {% if top_result %}{{ top_result.page.title|default:top_result.page.canonical_url }}{% else %}Not computed{% endif %}
+            </div>
+            <a href="{% url 'pagerank:export_csv' crawl_run.id %}" class="small text-decoration-none d-inline-block mt-1">
+                Export CSV <i class="bi bi-arrow-right-short"></i>
+            </a>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="wi-kpi-card h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="wi-kpi-label">Top In-Degree</div>
+                    <div class="wi-kpi-value">{% if top_indegree %}{{ top_indegree.in_degree }}{% else %}-{% endif %}</div>
+                </div>
+                <span class="wi-icon-badge wi-icon-amber"><i class="bi bi-box-arrow-in-down"></i></span>
+            </div>
+            <div class="small text-muted text-truncate mt-1" title="{{ top_indegree.page.title|default:'-' }}">
+                {% if top_indegree %}{{ top_indegree.page.title|default:top_indegree.page.canonical_url }}{% else %}Not computed{% endif %}
+            </div>
+            <a href="{% url 'dashboard:detail' crawl_run.id %}" class="small text-decoration-none d-inline-block mt-1">
+                Dashboard <i class="bi bi-arrow-right-short"></i>
+            </a>
+        </div>
+    </div>
+</div>
+
+{% if not results %}
+<div class="wi-card p-4 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <span class="wi-icon-badge wi-icon-indigo"><i class="bi bi-share"></i></span>
+            <div>
+                <h2 class="h6 fw-bold mb-1">PageRank Not Calculated for Crawl #{{ crawl_run.id }} Yet</h2>
+                <p class="small text-muted mb-0">
+                    Run iterative PageRank on the {{ total_nodes }} nodes and {{ total_edges }} directed edges to rank page authority and compare against raw In-Degree.
+                </p>
+            </div>
+        </div>
+        <form method="post" action="{% url 'pagerank:run' crawl_run.id %}" data-loading>
+            {% csrf_token %}
+            <input type="hidden" name="damping" value="{{ damping }}">
+            <button type="submit" class="btn btn-wi-primary btn-sm" data-loading-text="Calculating...">
+                <i class="bi bi-calculator me-1"></i> Calculate PageRank Now
+            </button>
+        </form>
+    </div>
+</div>
+{% else %}
+
+<div class="wi-card mb-4">
+    <div class="wi-card-header flex-wrap gap-2">
+        <span><i class="bi bi-bar-chart-line text-primary me-2"></i>PageRank Score vs. In-Degree Comparison</span>
+        <div class="btn-group btn-group-sm" id="prChartSwitcher" role="group" aria-label="Chart type">
+            <button type="button" class="btn btn-primary" data-chart-type="combo">Combo</button>
+            <button type="button" class="btn btn-outline-secondary" data-chart-type="bar">Bar</button>
+            <button type="button" class="btn btn-outline-secondary" data-chart-type="line">Line</button>
+            <button type="button" class="btn btn-outline-secondary" data-chart-type="scatter">Scatter</button>
+            <button type="button" class="btn btn-outline-secondary" data-chart-type="histogram">Histogram</button>
+        </div>
+    </div>
+    <div class="p-3">
+        <canvas id="pagerankComparisonChart" height="100"></canvas>
+    </div>
+</div>
+
+<div class="wi-card mb-4" data-ajax-table="pr-rankings">
+    <div class="wi-card-header flex-wrap gap-2">
+        <span><i class="bi bi-list-ol text-primary me-2"></i>PageRank Rankings (<code>pagerank_results</code>)</span>
+        <a href="{% url 'pagerank:export_csv' crawl_run.id %}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-download me-1"></i>Export CSV
+        </a>
+    </div>
+    {% include "includes/pagination.html" with page_obj=results position="top" %}
+    <div class="table-responsive">
+        <table class="table wi-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th class="text-center" style="width: 9%;">PR Rank</th>
+                    <th class="text-center" style="width: 13%;">In-Degree Rank</th>
+                    <th class="text-start" style="width: 44%;">Page Title &amp; URL</th>
+                    <th class="text-center" style="width: 14%;">PageRank Score</th>
+                    <th class="text-center" style="width: 10%;">In-Degree</th>
+                    <th class="text-center" style="width: 10%;">Out-Degree</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in results %}
+                <tr>
+                    <td class="text-center"><span class="badge bg-primary">#{{ row.pr_rank }}</span></td>
+                    <td class="text-center">
+                        <span class="badge bg-secondary-subtle text-secondary">#{{ row.indegree_rank }}</span>
+                        {% if row.rank_shift > 0 %}
+                            <span class="badge bg-success-subtle text-success">+{{ row.rank_shift }}</span>
+                        {% elif row.rank_shift < 0 %}
+                            <span class="badge bg-warning-subtle text-warning-emphasis">{{ row.rank_shift }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="small text-start">
+                        <a href="{{ row.obj.page.canonical_url }}" target="_blank" rel="noopener noreferrer" class="fw-semibold text-decoration-none text-dark d-block">
+                            {{ row.display_label|default:"(No title)" }}
+                        </a>
+                        <a href="{{ row.obj.page.canonical_url }}" target="_blank" rel="noopener noreferrer" class="text-muted font-mono small text-decoration-none text-break">
+                            {{ row.obj.page.canonical_url }}
+                        </a>
+                    </td>
+                    <td class="text-center"><code class="text-primary">{{ row.obj.pagerank_score }}</code></td>
+                    <td class="text-center font-mono small">{{ row.obj.in_degree }}</td>
+                    <td class="text-center font-mono small">{{ row.obj.out_degree }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include "includes/pagination.html" with page_obj=results position="bottom" %}
+</div>
+
+{% if link_graph_data.nodes %}
+<div class="wi-card mb-4">
+    <div class="wi-card-header flex-wrap gap-2">
+        <span><i class="bi bi-diagram-3 text-primary me-2"></i>Top-{{ link_graph_data.nodes|length }} Directed Link Graph</span>
+        <span class="small text-muted">Node size reflects PageRank score · Arrows show link direction</span>
+    </div>
+    <div class="p-3 text-center">
+        <canvas id="linkGraphCanvas" height="340" style="width: 100%; max-width: 960px;"></canvas>
+    </div>
+</div>
+{% endif %}
+
+{% if worked_example %}
+<div class="wi-card mb-4">
+    <div class="wi-card-header flex-wrap gap-2">
+        <span><i class="bi bi-calculator text-primary me-2"></i>Worked PageRank Iterations</span>
+        <ul class="nav nav-pills gap-1 bg-light p-1 rounded-3 border" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active py-1 px-2 small" data-bs-toggle="tab" data-bs-target="#pr-live-ex" type="button" role="tab">
+                    Live {{ worked_example.n }}-Node Subgraph (d={{ worked_example.damping }})
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link py-1 px-2 small" data-bs-toggle="tab" data-bs-target="#pr-fixed-ex" type="button" role="tab">
+                    Fixed 4-Node Textbook Example (d=0.85)
+                </button>
+            </li>
+        </ul>
+    </div>
+    <div class="tab-content">
+        <div class="tab-pane fade show active" id="pr-live-ex" role="tabpanel">
+            <div class="px-3 py-2 border-bottom bg-light d-flex justify-content-between align-items-center">
+                <span class="small text-muted">Top 5 crawled pages induced subgraph</span>
+                <code class="small text-muted">PR(u) = (1-d)/N + d * SUM(PR(v) / L(v))</code>
+            </div>
+            <div class="table-responsive">
+                <table class="table wi-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th class="text-start" style="width: 40%;">Subgraph Node</th>
+                            <th class="text-center">Out-Links L(v)</th>
+                            <th class="text-center">Iteration 0 (1/N)</th>
+                            <th class="text-center">Iteration 1</th>
+                            <th class="text-center">Iteration 2</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for w in worked_example.rows %}
+                        <tr>
+                            <td class="text-start small fw-semibold">{{ w.label }}</td>
+                            <td class="text-center font-mono small">{{ w.out_count }}</td>
+                            <td class="text-center font-mono small">{{ w.iter0 }}</td>
+                            <td class="text-center font-mono small text-primary">{{ w.iter1 }}</td>
+                            <td class="text-center font-mono small fw-semibold text-success">{{ w.iter2 }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="tab-pane fade" id="pr-fixed-ex" role="tabpanel">
+            <div class="px-3 py-2 border-bottom bg-light d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <span class="small text-muted">Sample 4-page site: Page A links to B &amp; C; Page B links to C; Page C links to A; Page D links to C.</span>
+                <code class="small text-muted">PR(u) = 0.0375 + 0.85 * SUM(PR(v) / L(v))</code>
+            </div>
+            <div class="table-responsive">
+                <table class="table wi-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th class="text-start" style="width: 34%;">Sample Page (Node)</th>
+                            <th class="text-center">Outgoing Links</th>
+                            <th class="text-center">Iteration 0</th>
+                            <th class="text-center">Iteration 1</th>
+                            <th class="text-center">Iteration 2</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for f in fixed_worked_example %}
+                        <tr>
+                            <td class="text-start small">
+                                <span class="fw-bold text-dark">Page {{ f.node }}</span>
+                                <span class="text-muted ms-1">
+                                    {% if f.node == 'A' %}(receives rank from C){% elif f.node == 'B' %}(receives 1/2 of A){% elif f.node == 'C' %}(hub: receives from A, B, D){% else %}(no incoming links; base 0.0375){% endif %}
+                                </span>
+                            </td>
+                            <td class="text-center font-mono small">{{ f.targets }}</td>
+                            <td class="text-center font-mono small">{{ f.iter0 }}</td>
+                            <td class="text-center font-mono small text-primary">{{ f.iter1 }}</td>
+                            <td class="text-center font-mono small fw-semibold text-success">{{ f.iter2 }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% endif %}
+
+<div class="wi-card" data-ajax-table="pr-adjacency">
+    <div class="wi-card-header flex-wrap gap-2">
+        <span><i class="bi bi-diagram-3 text-primary me-2"></i>Directed Graph Adjacency List</span>
+        <a href="{% url 'pagerank:export_adjacency_csv' crawl_run.id %}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-download me-1"></i>Export CSV
+        </a>
+    </div>
+    {% include "includes/pagination.html" with page_obj=adjacency_list position="top" %}
+    <div class="table-responsive">
+        <table class="table wi-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th class="text-start" style="width: 24%;">Page</th>
+                    <th class="text-center" style="width: 14%;">Degree</th>
+                    <th class="text-start" style="width: 62%;">Outgoing Neighbors</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in adjacency_list %}
+                <tr>
+                    <td class="text-start small fw-semibold">{{ item.title|truncatechars:45 }}</td>
+                    <td class="text-center small text-nowrap font-mono">{{ item.in_degree }} in / {{ item.out_degree }} out</td>
+                    <td class="text-start small wi-neighbors-cell">
+                        {% for nb in item.neighbors %}
+                            <span class="wi-kw-chip me-1 mb-1">{{ nb.title|truncatechars:28 }}</span>
+                        {% empty %}
+                            <span class="text-muted">Dangling node (0 outgoing internal links)</span>
+                        {% endfor %}
+                        {% if item.extra_neighbors %}
+                            <button type="button"
+                                    class="badge bg-light text-primary border wi-expand-neighbors"
+                                    style="cursor: pointer;"
+                                    data-url="{% url 'pagerank:neighbors_json' crawl_run.id item.page_id %}">
+                                +{{ item.extra_neighbors }} more
+                            </button>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="3" class="text-center text-muted py-3">No graph nodes found.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include "includes/pagination.html" with page_obj=adjacency_list position="bottom" %}
+</div>
+
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+{% if results %}
+{{ pagerank_chart_data|json_script:"pagerank-chart-data" }}
+{{ link_graph_data|json_script:"link-graph-data" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+Chart.defaults.font.family = "'Inter', sans-serif";
+Chart.defaults.color = '#64748b';
+
+const prChartData = JSON.parse(document.getElementById('pagerank-chart-data').textContent);
+const prLabels = prChartData.labels;
+const prScores = prChartData.scores;
+const prInDegrees = prChartData.in_degrees;
+
+let prCompInstance = null;
+WICharts.bindSwitcher('prChartSwitcher', function (mode) {
+    if (prCompInstance) prCompInstance.destroy();
+    const ctx = document.getElementById('pagerankComparisonChart');
+    if (mode === 'scatter') {
+        const points = prInDegrees.map(function (deg, i) {
+            return { x: deg, y: prScores[i] || 0, label: prLabels[i] };
+        });
+        prCompInstance = new Chart(ctx, {
+            type: 'scatter',
+            data: {
+                datasets: [{
+                    label: 'Pages (In-Degree vs. PageRank)',
+                    data: points,
+                    backgroundColor: 'rgba(79, 70, 229, 0.82)',
+                    pointRadius: 5
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label: function (c) {
+                                return (c.raw.label || '') + ': In-Degree=' + c.raw.x + ', PR=' + c.raw.y;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: { beginAtZero: true, title: { display: true, text: 'In-Degree (Incoming Links)' }, grid: { color: '#f1f5f9' } },
+                    y: { beginAtZero: true, title: { display: true, text: 'PageRank Score' }, grid: { color: '#f1f5f9' } }
+                }
+            }
+        });
+        return;
+    }
+    if (mode === 'histogram') {
+        const hist = WICharts.buildHistogram(prScores, 5, 4);
+        prCompInstance = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: hist.labels,
+                datasets: [{
+                    label: 'Page Count in Score Bucket',
+                    data: hist.counts,
+                    backgroundColor: 'rgba(79, 70, 229, 0.82)',
+                    borderRadius: 6,
+                    barPercentage: 0.96,
+                    categoryPercentage: 0.96
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    x: { title: { display: true, text: 'PageRank Score Range' }, grid: { display: false } },
+                    y: { beginAtZero: true, title: { display: true, text: 'Pages' }, grid: { color: '#f1f5f9' } }
+                }
+            }
+        });
+        return;
+    }
+
+    const baseType = mode === 'line' ? 'line' : 'bar';
+    prCompInstance = new Chart(ctx, {
+        type: baseType,
+        data: {
+            labels: prLabels,
+            datasets: [
+                {
+                    label: 'PageRank Score',
+                    data: prScores,
+                    yAxisID: 'y',
+                    backgroundColor: mode === 'line' ? 'rgba(79, 70, 229, 0.15)' : 'rgba(79, 70, 229, 0.82)',
+                    borderColor: '#4f46e5',
+                    borderWidth: mode === 'line' ? 2.5 : 0,
+                    borderRadius: 6,
+                    tension: 0.25
+                },
+                {
+                    label: 'In-Degree (Incoming Links)',
+                    data: prInDegrees,
+                    yAxisID: 'y1',
+                    type: mode === 'bar' ? 'bar' : 'line',
+                    borderColor: '#ef4444',
+                    backgroundColor: mode === 'bar' ? 'rgba(239, 68, 68, 0.78)' : 'rgba(239, 68, 68, 0.15)',
+                    borderWidth: mode === 'bar' ? 0 : 2.5,
+                    borderRadius: 6,
+                    tension: 0.25
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            interaction: { mode: 'index', intersect: false },
+            scales: {
+                x: { grid: { display: false } },
+                y: { type: 'linear', position: 'left', grid: { color: '#f1f5f9' }, title: { display: true, text: 'PageRank Score' } },
+                y1: { type: 'linear', position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'In-Degree' } }
+            }
+        }
+    });
+});
+
+(function () {
+    const canvas = document.getElementById('linkGraphCanvas');
+    const dataEl = document.getElementById('link-graph-data');
+    if (!canvas || !dataEl) return;
+    const graphData = JSON.parse(dataEl.textContent);
+    const nodes = graphData.nodes || [];
+    const edges = graphData.edges || [];
+    if (!nodes.length) return;
+
+    const dpr = window.devicePixelRatio || 1;
+    const width = canvas.clientWidth || 960;
+    const height = 460;
+    canvas.width = width * dpr;
+    canvas.height = height * dpr;
+    canvas.style.width = width + 'px';
+    canvas.style.height = height + 'px';
+
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+
+    const cx = width / 2;
+    const cy = height / 2;
+    const rx = Math.max(180, Math.min(width * 0.31, 310));
+    const ry = 150;
+
+    const pos = {};
+    const maxScore = Math.max.apply(null, nodes.map(function (n) { return n.score || 0.01; })) || 0.01;
+    nodes.forEach(function (n, idx) {
+        const angle = (2 * Math.PI * idx) / nodes.length - Math.PI / 2;
+        const r = 10 + 12 * ((n.score || 0) / maxScore);
+        pos[n.id] = {
+            angle: angle,
+            x: cx + rx * Math.cos(angle),
+            y: cy + ry * Math.sin(angle),
+            r: r,
+            label: n.label
+        };
+    });
+
+    ctx.strokeStyle = 'rgba(99, 102, 241, 0.22)';
+    ctx.lineWidth = 1.1;
+    edges.forEach(function (e) {
+        const a = pos[e.from];
+        const b = pos[e.to];
+        if (!a || !b) return;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const ex = b.x - (dx / dist) * (b.r + 3);
+        const ey = b.y - (dy / dist) * (b.r + 3);
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+
+        const ang = Math.atan2(dy, dx);
+        ctx.beginPath();
+        ctx.moveTo(ex, ey);
+        ctx.lineTo(ex - 6 * Math.cos(ang - 0.38), ey - 6 * Math.sin(ang - 0.38));
+        ctx.lineTo(ex - 6 * Math.cos(ang + 0.38), ey - 6 * Math.sin(ang + 0.38));
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(79, 70, 229, 0.42)';
+        ctx.fill();
+    });
+
+    nodes.forEach(function (n, idx) {
+        const p = pos[n.id];
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, 2 * Math.PI);
+        ctx.fillStyle = idx === 0 ? '#4f46e5' : '#0ea5e9';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 10px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(idx + 1), p.x, p.y);
+
+        const cosA = Math.cos(p.angle);
+        const sinA = Math.sin(p.angle);
+        const lx = p.x + cosA * (p.r + 12);
+        const ly = p.y + sinA * (p.r + 14);
+        ctx.fillStyle = '#1e293b';
+        ctx.font = '11px Inter, sans-serif';
+        ctx.textAlign = cosA > 0.25 ? 'left' : (cosA < -0.25 ? 'right' : 'center');
+        ctx.textBaseline = sinA > 0.5 ? 'top' : (sinA < -0.5 ? 'bottom' : 'middle');
+        ctx.fillText(p.label.slice(0, 22), lx, ly);
+    });
+})();
+
+document.addEventListener('click', function (e) {
+    const btn = e.target.closest('.wi-expand-neighbors');
+    if (!btn) return;
+    const cell = btn.closest('.wi-neighbors-cell');
+    const url = btn.getAttribute('data-url');
+    if (!cell || !url) return;
+    btn.disabled = true;
+    btn.textContent = 'Loading...';
+    fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+        .then(function (resp) { return resp.ok ? resp.json() : null; })
+        .then(function (data) {
+            if (!data || !Array.isArray(data.neighbors)) return;
+            cell.innerHTML = '';
+            data.neighbors.forEach(function (nb) {
+                const chip = document.createElement('a');
+                chip.href = nb.url;
+                chip.target = '_blank';
+                chip.rel = 'noopener noreferrer';
+                chip.className = 'wi-kw-chip text-decoration-none me-1 mb-1';
+                chip.textContent = (nb.title || nb.url).slice(0, 36);
+                cell.appendChild(chip);
+            });
+        })
+        .catch(function () {
+            btn.disabled = false;
+            btn.textContent = 'Retry';
+        });
+});
+</script>
+{% endif %}
+{% endblock %}

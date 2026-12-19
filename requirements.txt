@@ -1,0 +1,10 @@
+Django==5.2.20
+mysqlclient==2.3.2
+python-dotenv==1.2.4
+requests==2.34.2
+beautifulsoup4==4.15.0
+networkx==3.7
+pandas==3.1.2
+numpy==2.5.5
+nltk==3.10.4
+scikit-learn==1.9.1

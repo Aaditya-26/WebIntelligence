@@ -1,0 +1,689 @@
+{% extends "base.html" %}
+
+{% block title %}Usage Mining - Web Intelligence Platform{% endblock %}
+
+{% block content %}
+<div class="wi-page-header d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+        <h1 class="h4 wi-page-title">Web Usage Mining &amp; Session Analytics</h1>
+        {% if crawl_run %}
+        <div class="text-muted small">
+            Crawl #{{ crawl_run.id }} · {{ crawl_run.website.name }} · <code>{{ crawl_run.website.start_url }}</code>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if crawl_runs %}
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <select class="form-select form-select-sm" style="width: auto;" onchange="if (this.value) window.location.href = this.value;">
+            {% for run in crawl_runs %}
+            <option value="{% url 'usage_mining:detail' run.id %}" {% if crawl_run and run.id == crawl_run.id %}selected{% endif %}>
+                Crawl #{{ run.id }} — {{ run.website.name }} ({{ run.pages_crawled }}p)
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+    {% endif %}
+</div>
+
+{% if not crawl_run %}
+<div class="wi-card p-4 text-center">
+    <i class="bi bi-people display-5 text-muted mb-2 d-block"></i>
+    <p class="mb-2 text-muted">No completed crawls found yet.</p>
+    <a href="{% url 'websites:website_input' %}" class="btn btn-wi-primary btn-sm">Go to Websites &amp; Crawler</a>
+</div>
+{% else %}
+
+{% if report.is_capped %}
+<div class="alert alert-info py-2 small mb-3">
+    Path and transition tables reflect the latest 500 sessions (event cap reached for this crawl run).
+</div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="wi-card h-100 d-flex flex-column">
+            <div class="wi-card-header">
+                <span><i class="bi bi-upload text-primary me-2"></i>1. Upload Clickstream Log (Real)</span>
+                <a href="{% url 'usage_mining:sample_csv' crawl_run.id %}" class="badge bg-primary-subtle text-primary text-decoration-none">
+                    <i class="bi bi-filetype-csv me-1"></i>Sample CSV
+                </a>
+            </div>
+            <form method="post" action="{% url 'usage_mining:upload' crawl_run.id %}" enctype="multipart/form-data" class="p-3 flex-grow-1 d-flex flex-column justify-content-between" data-loading>
+                {% csrf_token %}
+                <div>
+                    <p class="small text-muted mb-2">
+                        Import real server/analytics logs in <code>.csv</code> or <code>.json</code> format.
+                    </p>
+                    <input type="file" name="log_file" accept=".csv,.json" class="form-control form-control-sm mb-2" required>
+                    <div class="input-group input-group-sm mb-3">
+                        <span class="input-group-text">Session Timeout (min)</span>
+                        <input type="number" name="timeout_minutes" value="30" min="5" max="120" class="form-control">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-wi-primary btn-sm w-100" data-loading-text="Importing...">
+                    <i class="bi bi-cloud-arrow-up me-1"></i> Upload &amp; Sessionize
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="wi-card h-100 d-flex flex-column">
+            <div class="wi-card-header">
+                <span><i class="bi bi-cpu text-secondary me-2"></i>2. Synthetic Clickstream Simulator</span>
+                <span class="badge bg-secondary-subtle text-secondary">Simulator</span>
+            </div>
+            <form method="post" action="{% url 'usage_mining:generate' crawl_run.id %}" class="p-3 flex-grow-1 d-flex flex-column justify-content-between" data-loading>
+                {% csrf_token %}
+                <div>
+                    <p class="small text-muted mb-2">
+                        Simulate visitor journeys across crawled hyperlinks when private server logs are unavailable.
+                    </p>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">Visitors</span>
+                                <input type="number" name="num_visitors" value="25" min="5" max="200" class="form-control">
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">Timeout(m)</span>
+                                <input type="number" name="timeout_minutes" value="30" min="5" max="120" class="form-control">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-outline-primary btn-sm w-100" data-loading-text="Simulating...">
+                    <i class="bi bi-activity me-1"></i> Generate &amp; Analyze
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="wi-card p-3 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <span class="small text-muted fw-semibold"><i class="bi bi-funnel text-primary me-1"></i>Data Source Mix:</span>
+        <span class="badge bg-success-subtle text-success">{{ report.real_sessions_count|default:0 }} Real Log Sessions</span>
+        <span class="badge bg-secondary-subtle text-secondary">{{ report.synthetic_sessions_count|default:0 }} Synthetic Sessions</span>
+        {% if source_filter != 'all' %}
+        <a href="?source=all" class="btn btn-sm btn-outline-primary ms-2">
+            <i class="bi bi-arrow-left me-1"></i>Back to All Sources
+        </a>
+        {% endif %}
+    </div>
+    <div class="btn-group btn-group-sm" role="group" aria-label="Filter usage source">
+        <a href="?source=all" class="btn {% if source_filter == 'all' %}btn-primary{% else %}btn-outline-secondary{% endif %}">All Sources</a>
+        <a href="?source=real" class="btn {% if source_filter == 'real' %}btn-primary{% else %}btn-outline-secondary{% endif %}">Real Logs Only</a>
+        <a href="?source=synthetic" class="btn {% if source_filter == 'synthetic' %}btn-primary{% else %}btn-outline-secondary{% endif %}">Synthetic Only</a>
+    </div>
+</div>
+
+{% if not report or report.total_sessions == 0 %}
+<div class="wi-card p-4 mb-4">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-7">
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="wi-icon-badge wi-icon-amber"><i class="bi bi-bar-chart-steps"></i></span>
+                <div>
+                    <h2 class="h5 fw-bold mb-0">
+                        {% if source_filter != 'all' %}
+                            No {{ source_filter|title }} Sessions Found for Crawl #{{ crawl_run.id }}
+                        {% else %}
+                            No Visitor Sessions Recorded for Crawl #{{ crawl_run.id }} Yet
+                        {% endif %}
+                    </h2>
+                    <div class="small text-muted">{{ crawl_run.website.name }} · {{ crawl_run.pages_crawled }} page(s) crawled</div>
+                </div>
+            </div>
+            <p class="small text-muted mb-3">
+                {% if source_filter == 'real' %}
+                    No uploaded real clickstream logs yet for this crawl. Use <strong>1. Upload Clickstream Log (Real)</strong> above (or download the <strong>Sample CSV</strong> template there) to import real sessions.
+                {% else %}
+                    Upload a real CSV/JSON clickstream log or run the simulator above to populate <code>usage_sessions</code> and <code>usage_events</code> in MySQL.
+                {% endif %}
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                {% if source_filter != 'real' %}
+                <form method="post" action="{% url 'usage_mining:generate' crawl_run.id %}" data-loading>
+                    {% csrf_token %}
+                    <input type="hidden" name="num_visitors" value="25">
+                    <input type="hidden" name="timeout_minutes" value="30">
+                    <button type="submit" class="btn btn-wi-primary btn-sm" data-loading-text="Simulating...">
+                        <i class="bi bi-lightning-charge me-1"></i> Quick Start: Simulate 25 Visitors
+                    </button>
+                </form>
+                {% endif %}
+                {% if other_populated_run %}
+                <a href="{% url 'usage_mining:detail' other_populated_run.id %}" class="btn btn-outline-success btn-sm">
+                    <i class="bi bi-arrow-right-circle me-1"></i> View Crawl #{{ other_populated_run.id }} Analytics
+                </a>
+                {% endif %}
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="bg-light border rounded-3 p-3">
+                <div class="small fw-semibold text-muted mb-1">
+                    <i class="bi bi-filetype-csv me-1"></i> Example CSV Format (4 Columns)
+                </div>
+                <div class="small text-muted mb-2">
+                    Each row = 1 page click. Use <strong>Sample CSV</strong> above to download a ready-to-upload file.
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered bg-white mb-0 small font-mono">
+                        <thead class="table-light">
+                            <tr>
+                                <th>visitor_pseudonym</th>
+                                <th>page_url</th>
+                                <th>referrer</th>
+                                <th>timestamp</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>alice</td>
+                                <td>/</td>
+                                <td class="text-muted">(direct)</td>
+                                <td>10:00:00Z</td>
+                            </tr>
+                            <tr>
+                                <td>alice</td>
+                                <td>/about</td>
+                                <td>/</td>
+                                <td>10:03:00Z</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% else %}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-2">
+        <div class="wi-kpi-card h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="wi-kpi-label">Sessions</div>
+                    <div class="wi-kpi-value">{{ report.total_sessions }}</div>
+                </div>
+                <span class="wi-icon-badge wi-icon-indigo"><i class="bi bi-person-lines-fill"></i></span>
+            </div>
+            <div class="small text-muted mt-1">{{ report.real_sessions_count }} real · {{ report.synthetic_sessions_count }} sim</div>
+            <a href="#usage-sessions-card" class="small text-decoration-none d-inline-block mt-1">
+                Visitor Sessions <i class="bi bi-arrow-right-short"></i>
+            </a>
+        </div>
+    </div>
+    <div class="col-6 col-lg-2">
+        <div class="wi-kpi-card h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="wi-kpi-label">Page Views</div>
+                    <div class="wi-kpi-value">{{ report.total_visits }}</div>
+                </div>
+                <span class="wi-icon-badge wi-icon-sky"><i class="bi bi-mouse2"></i></span>
+            </div>
+            <div class="small text-muted mt-1">Total click events</div>
+            <a href="#usage-pages-card" class="small text-decoration-none d-inline-block mt-1">
+                Visit Breakdown <i class="bi bi-arrow-right-short"></i>
+            </a>
+        </div>
+    </div>
+    <div class="col-6 col-lg-2">
+        <div class="wi-kpi-card h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="wi-kpi-label">Visitors</div>
+                    <div class="wi-kpi-value">{{ report.unique_visitors }}</div>
+                </div>
+                <span class="wi-icon-badge wi-icon-emerald"><i class="bi bi-people"></i></span>
+            </div>
+            <div class="small text-muted mt-1">Unique pseudonyms</div>
+            <a href="#usage-sequences-card" class="small text-decoration-none d-inline-block mt-1">
+                Navigation Paths <i class="bi bi-arrow-right-short"></i>
+            </a>
+        </div>
+    </div>
+    <div class="col-6 col-lg-2">
+        <div class="wi-kpi-card h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="wi-kpi-label">Pages / Session</div>
+                    <div class="wi-kpi-value">{{ report.avg_pages_per_session }}</div>
+                </div>
+                <span class="wi-icon-badge wi-icon-purple"><i class="bi bi-layers"></i></span>
+            </div>
+            <div class="small text-muted mt-1">Average depth per visit</div>
+            <a href="#usage-transitions-card" class="small text-decoration-none d-inline-block mt-1">
+                Top Transitions <i class="bi bi-arrow-right-short"></i>
+            </a>
+        </div>
+    </div>
+    <div class="col-6 col-lg-2">
+        <div class="wi-kpi-card h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="wi-kpi-label">Avg Duration</div>
+                    <div class="wi-kpi-value">{{ report.avg_duration_seconds }}s</div>
+                </div>
+                <span class="wi-icon-badge wi-icon-amber"><i class="bi bi-stopwatch"></i></span>
+            </div>
+            <div class="small text-muted mt-1">Session length</div>
+            <a href="{% url 'websites:crawl_results' crawl_run.id %}" class="small text-decoration-none d-inline-block mt-1">
+                Crawl Details <i class="bi bi-arrow-right-short"></i>
+            </a>
+        </div>
+    </div>
+    <div class="col-6 col-lg-2">
+        <div class="wi-kpi-card h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="wi-kpi-label">Bounce Rate</div>
+                    <div class="wi-kpi-value">{{ report.bounce_rate }}%</div>
+                </div>
+                <span class="wi-icon-badge wi-icon-rose"><i class="bi bi-box-arrow-left"></i></span>
+            </div>
+            <div class="small text-muted mt-1">Single-page sessions</div>
+            <a href="{% url 'dashboard:detail' crawl_run.id %}" class="small text-decoration-none d-inline-block mt-1">
+                Dashboard <i class="bi bi-arrow-right-short"></i>
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="wi-card h-100">
+            <div class="wi-card-header flex-wrap gap-2">
+                <span><i class="bi bi-bar-chart text-primary me-2"></i>Most Visited Pages</span>
+                <div class="btn-group btn-group-sm" id="topPagesSwitcher" role="group" aria-label="Chart type">
+                    <button type="button" class="btn btn-primary" data-chart-type="bar">Bar</button>
+                    <button type="button" class="btn btn-outline-secondary" data-chart-type="line">Line</button>
+                    <button type="button" class="btn btn-outline-secondary" data-chart-type="area">Area</button>
+                    <button type="button" class="btn btn-outline-secondary" data-chart-type="pie">Pie</button>
+                    <button type="button" class="btn btn-outline-secondary" data-chart-type="polar">Polar</button>
+                    <button type="button" class="btn btn-outline-secondary" data-chart-type="histogram">Histogram</button>
+                </div>
+            </div>
+            <div class="p-3">
+                <canvas id="topPagesChart" height="165"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="wi-card h-100">
+            <div class="wi-card-header flex-wrap gap-2">
+                <span><i class="bi bi-door-open text-success me-2"></i>Entry vs. Exit Pages</span>
+                <div class="btn-group btn-group-sm" id="entryExitSwitcher" role="group" aria-label="Chart type">
+                    <button type="button" class="btn btn-primary" data-chart-type="bar">Bar</button>
+                    <button type="button" class="btn btn-outline-secondary" data-chart-type="stacked">Stacked</button>
+                    <button type="button" class="btn btn-outline-secondary" data-chart-type="line">Line</button>
+                    <button type="button" class="btn btn-outline-secondary" data-chart-type="area">Area</button>
+                    <button type="button" class="btn btn-outline-secondary" data-chart-type="scatter">Scatter</button>
+                </div>
+            </div>
+            <div class="p-3">
+                <canvas id="entryExitChart" height="165"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="wi-card h-100" id="usage-pages-card" data-ajax-table="usage-pages">
+            <div class="wi-card-header flex-wrap gap-2">
+                <span><i class="bi bi-table text-primary me-2"></i>Page Visit Breakdown (<code>usage_events</code>)</span>
+                <a href="{% url 'usage_mining:export_pages_csv' crawl_run.id %}?source={{ source_filter }}" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-download me-1"></i>Export CSV
+                </a>
+            </div>
+            {% if top_pages %}
+                {% include "includes/pagination.html" with page_obj=top_pages position="top" %}
+            {% endif %}
+            <div class="table-responsive">
+                <table class="table wi-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th class="text-start" style="width: 64%;">Page</th>
+                            <th class="text-center" style="width: 18%;">Total Visits</th>
+                            <th class="text-center" style="width: 18%;">Unique Sessions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in top_pages|default:report.top_pages %}
+                        <tr>
+                            <td class="text-start small">
+                                <a href="{{ row.page_url }}" target="_blank" rel="noopener noreferrer" class="fw-semibold text-decoration-none text-dark d-block">
+                                    {{ row.title }}
+                                </a>
+                                <a href="{{ row.page_url }}" target="_blank" rel="noopener noreferrer" class="text-muted font-mono small text-decoration-none text-break">
+                                    {{ row.page_url }}
+                                </a>
+                            </td>
+                            <td class="text-center"><span class="badge bg-primary-subtle text-primary">{{ row.visits }}</span></td>
+                            <td class="text-center font-mono small">{{ row.unique_sessions }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if top_pages %}
+                {% include "includes/pagination.html" with page_obj=top_pages position="bottom" %}
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="wi-card h-100" id="usage-transitions-card" data-ajax-table="usage-transitions">
+            <div class="wi-card-header flex-wrap gap-2">
+                <span><i class="bi bi-signpost-split text-success me-2"></i>Top Navigation Transitions</span>
+                <a href="{% url 'usage_mining:export_transitions_csv' crawl_run.id %}?source={{ source_filter }}" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-download me-1"></i>Export CSV
+                </a>
+            </div>
+            {% if top_transitions %}
+                {% include "includes/pagination.html" with page_obj=top_transitions position="top" %}
+            {% endif %}
+            <div class="table-responsive">
+                <table class="table wi-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th class="text-start" style="width: 44%;">From Page</th>
+                            <th class="text-start" style="width: 44%;">To Page</th>
+                            <th class="text-center" style="width: 12%;">Count</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tr in top_transitions|default:report.top_transitions %}
+                        <tr>
+                            <td class="text-start small text-break">
+                                <a href="{{ tr.from_url }}" target="_blank" rel="noopener noreferrer" class="text-decoration-none text-dark">
+                                    {{ tr.from_title }}
+                                </a>
+                            </td>
+                            <td class="text-start small text-break">
+                                <a href="{{ tr.to_url }}" target="_blank" rel="noopener noreferrer" class="text-decoration-none text-dark">
+                                    {{ tr.to_title }}
+                                </a>
+                            </td>
+                            <td class="text-center"><span class="badge bg-success-subtle text-success">{{ tr.count }}</span></td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="3" class="text-center text-muted py-3">Only single-page sessions recorded.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if top_transitions %}
+                {% include "includes/pagination.html" with page_obj=top_transitions position="bottom" %}
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="wi-card mb-4" id="usage-sequences-card" data-ajax-table="usage-sequences">
+    <div class="wi-card-header flex-wrap gap-2">
+        <span><i class="bi bi-arrow-repeat text-primary me-2"></i>Frequent 3-Page Navigation Sequences</span>
+        <a href="{% url 'usage_mining:export_sequences_csv' crawl_run.id %}?source={{ source_filter }}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-download me-1"></i>Export CSV
+        </a>
+    </div>
+    {% if frequent_sequences %}
+        {% include "includes/pagination.html" with page_obj=frequent_sequences position="top" %}
+    {% endif %}
+    <div class="table-responsive">
+        <table class="table wi-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th class="text-start" style="width: 86%;">3-Step Navigation Sequence</th>
+                    <th class="text-center" style="width: 14%;">Occurrences</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for seq in frequent_sequences %}
+                <tr>
+                    <td class="text-start small">
+                        <div class="d-flex flex-wrap align-items-center gap-1">
+                        {% for step in seq.steps %}
+                            <span class="wi-kw-chip text-wrap text-start">{{ step }}</span>
+                            {% if not forloop.last %}<span class="text-muted mx-1">&rarr;</span>{% endif %}
+                        {% endfor %}
+                        </div>
+                    </td>
+                    <td class="text-center"><span class="badge bg-primary-subtle text-primary">{{ seq.count }}</span></td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="2" class="text-center text-muted py-3">No 3-page sequences recorded yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if frequent_sequences %}
+        {% include "includes/pagination.html" with page_obj=frequent_sequences position="bottom" %}
+    {% endif %}
+</div>
+
+<div class="wi-card" id="usage-sessions-card" data-ajax-table="usage-sessions">
+    <div class="wi-card-header flex-wrap gap-2">
+        <span><i class="bi bi-diagram-2 text-primary me-2"></i>Recent Visitor Sessions (<code>usage_sessions</code>)</span>
+        <a href="{% url 'usage_mining:export_sessions_csv' crawl_run.id %}?source={{ source_filter }}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-download me-1"></i>Export CSV
+        </a>
+    </div>
+    {% if recent_sessions %}
+        {% include "includes/pagination.html" with page_obj=recent_sessions position="top" %}
+    {% endif %}
+    <div class="table-responsive">
+        <table class="table wi-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th class="text-center">Session</th>
+                    <th class="text-center">Type</th>
+                    <th class="text-center">Visitor</th>
+                    <th class="text-center">Duration</th>
+                    <th class="text-center">Pages</th>
+                    <th class="text-start">Navigation Path</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in recent_sessions|default:report.recent_sessions %}
+                <tr>
+                    <td class="text-center font-mono small">#{{ s.id }}</td>
+                    <td class="text-center">
+                        {% if s.is_synthetic %}
+                            <span class="badge bg-secondary-subtle text-secondary">Synthetic</span>
+                        {% else %}
+                            <span class="badge bg-success-subtle text-success">Real Log</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-center"><code>{{ s.visitor_pseudonym }}</code></td>
+                    <td class="text-center small font-mono">{{ s.duration_seconds }}s</td>
+                    <td class="text-center"><span class="badge bg-secondary-subtle text-secondary">{{ s.page_count }}</span></td>
+                    <td class="text-start small">
+                        <div class="d-flex flex-wrap align-items-center gap-1">
+                        {% for step in s.path %}
+                            <span class="wi-kw-chip text-wrap text-start">{{ step }}</span>
+                            {% if not forloop.last %}<span class="text-muted mx-1">&rarr;</span>{% endif %}
+                        {% endfor %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if recent_sessions %}
+        {% include "includes/pagination.html" with page_obj=recent_sessions position="bottom" %}
+    {% endif %}
+</div>
+
+{% endif %}
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+{% if report and report.total_sessions > 0 %}
+{{ usage_chart_data|json_script:"usage-chart-data" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+Chart.defaults.font.family = "'Inter', sans-serif";
+Chart.defaults.color = '#64748b';
+
+const usageChartData = JSON.parse(document.getElementById('usage-chart-data').textContent);
+const topLabels = usageChartData.top_labels;
+const topVisits = usageChartData.top_visits;
+const entryLabels = usageChartData.entry_labels;
+const entryCounts = usageChartData.entry_counts;
+const exitCounts = usageChartData.exit_counts;
+
+let topPagesInstance = null;
+WICharts.bindSwitcher('topPagesSwitcher', function (mode) {
+    if (topPagesInstance) topPagesInstance.destroy();
+    const ctx = document.getElementById('topPagesChart');
+    if (mode === 'pie') {
+        topPagesInstance = new Chart(ctx, {
+            type: 'pie',
+            data: {
+                labels: topLabels,
+                datasets: [{ data: topVisits, backgroundColor: WICharts.PALETTE, borderWidth: 1 }]
+            },
+            options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+        });
+        return;
+    }
+    if (mode === 'histogram') {
+        const hist = WICharts.buildHistogram(topVisits, 5, 0);
+        topPagesInstance = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: hist.labels,
+                datasets: [{
+                    label: 'Pages in Visit Range',
+                    data: hist.counts,
+                    backgroundColor: 'rgba(79, 70, 229, 0.82)',
+                    borderRadius: 6,
+                    barPercentage: 0.96,
+                    categoryPercentage: 0.96
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: { x: { title: { display: true, text: 'Visit Count Bucket' }, grid: { display: false } }, y: { beginAtZero: true, grid: { color: '#f1f5f9' } } }
+            }
+        });
+        return;
+    }
+    const isLine = mode === 'line';
+    topPagesInstance = new Chart(ctx, {
+        type: isLine ? 'line' : 'bar',
+        data: {
+            labels: topLabels,
+            datasets: [{
+                label: 'Total Visits',
+                data: topVisits,
+                backgroundColor: isLine ? 'rgba(79, 70, 229, 0.15)' : 'rgba(79, 70, 229, 0.82)',
+                borderColor: '#4f46e5',
+                borderWidth: isLine ? 2.5 : 0,
+                borderRadius: 6,
+                tension: 0.3,
+                fill: isLine
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grid: { color: '#f1f5f9' } } }
+        }
+    });
+});
+
+let entryExitInstance = null;
+WICharts.bindSwitcher('entryExitSwitcher', function (mode) {
+    if (entryExitInstance) entryExitInstance.destroy();
+    const ctx = document.getElementById('entryExitChart');
+    if (mode === 'scatter') {
+        const points = entryCounts.map(function (ent, i) {
+            return { x: ent, y: exitCounts[i] || 0, label: entryLabels[i] };
+        });
+        entryExitInstance = new Chart(ctx, {
+            type: 'scatter',
+            data: {
+                datasets: [{
+                    label: 'Pages (Entry vs. Exit)',
+                    data: points,
+                    backgroundColor: 'rgba(16, 185, 129, 0.82)',
+                    pointRadius: 5
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label: function (c) {
+                                return (c.raw.label || '') + ': Entry=' + c.raw.x + ', Exit=' + c.raw.y;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: { beginAtZero: true, title: { display: true, text: 'Entry Count' }, grid: { color: '#f1f5f9' } },
+                    y: { beginAtZero: true, title: { display: true, text: 'Exit Count' }, grid: { color: '#f1f5f9' } }
+                }
+            }
+        });
+        return;
+    }
+    const isLine = mode === 'line' || mode === 'area';
+    const isArea = mode === 'area';
+    const isStacked = mode === 'stacked';
+    entryExitInstance = new Chart(ctx, {
+        type: isLine ? 'line' : 'bar',
+        data: {
+            labels: entryLabels,
+            datasets: [
+                {
+                    label: 'Entry Count',
+                    data: entryCounts,
+                    backgroundColor: isLine ? 'rgba(16, 185, 129, 0.2)' : 'rgba(16, 185, 129, 0.82)',
+                    borderColor: '#10b981',
+                    borderWidth: isLine ? 2.5 : 0,
+                    borderRadius: 6,
+                    fill: isArea,
+                    tension: 0.3
+                },
+                {
+                    label: 'Exit Count',
+                    data: exitCounts,
+                    backgroundColor: isLine ? 'rgba(239, 68, 68, 0.2)' : 'rgba(239, 68, 68, 0.78)',
+                    borderColor: '#ef4444',
+                    borderWidth: isLine ? 2.5 : 0,
+                    borderRadius: 6,
+                    fill: isArea,
+                    tension: 0.3
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                x: { stacked: isStacked, grid: { display: false } },
+                y: { stacked: isStacked, beginAtZero: true, grid: { color: '#f1f5f9' } }
+            }
+        }
+    });
+});
+</script>
+{% endif %}
+{% endblock %}

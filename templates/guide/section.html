@@ -1,0 +1,308 @@
+{% extends "guide/base_guide.html" %}
+
+{% block title %}{{ section_meta.label }} - Guide - Web Intelligence Platform{% endblock %}
+
+{% block guide_toc %}
+<div class="small fw-bold text-uppercase text-muted mt-3 mb-2">On This Page</div>
+{% if active_slug == 'l0-start-here' %}
+<a href="#l0-web" class="guide-nav-link guide-toc-link">Web Basics</a>
+<a href="#l0-mining" class="guide-nav-link guide-toc-link">Why Web Mining</a>
+<a href="#l0-quickstart" class="guide-nav-link guide-toc-link">10-Minute Quick Start</a>
+<a href="#l0-check" class="guide-nav-link guide-toc-link">Self-Check</a>
+{% elif active_slug == 'l1-ui-tour' %}
+<a href="#l1-nav" class="guide-nav-link guide-toc-link">Navigation &amp; Screens</a>
+<a href="#l1-buttons" class="guide-nav-link guide-toc-link">Buttons &amp; Controls</a>
+<a href="#l1-check" class="guide-nav-link guide-toc-link">Self-Check</a>
+{% elif active_slug == 'l2-modules' %}
+<a href="#m-crawler" class="guide-nav-link guide-toc-link">1. BFS Crawler</a>
+<a href="#m-pagerank" class="guide-nav-link guide-toc-link">2. PageRank</a>
+<a href="#m-usage" class="guide-nav-link guide-toc-link">3. Usage Mining</a>
+<a href="#m-text" class="guide-nav-link guide-toc-link">4. Text Mining</a>
+<a href="#l2-check" class="guide-nav-link guide-toc-link">Self-Check</a>
+{% elif active_slug == 'l3-connections' %}
+<a href="#l3-trace" class="guide-nav-link guide-toc-link">Follow One Page</a>
+<a href="#l3-findings" class="guide-nav-link guide-toc-link">Integrated Findings</a>
+<a href="#l3-check" class="guide-nav-link guide-toc-link">Self-Check</a>
+{% elif active_slug == 'l4-data-adbms' %}
+<a href="#l4-erd" class="guide-nav-link guide-toc-link">Schema &amp; ER Diagram</a>
+<a href="#l4-indexes" class="guide-nav-link guide-toc-link">Keys, Hashes &amp; Indexes</a>
+<a href="#l4-adbms" class="guide-nav-link guide-toc-link">MySQL View &amp; Procedure</a>
+<a href="#l4-check" class="guide-nav-link guide-toc-link">Self-Check</a>
+{% elif active_slug == 'l5-engineering' %}
+<a href="#l5-arch" class="guide-nav-link guide-toc-link">Architecture &amp; Lifecycle</a>
+<a href="#l5-state" class="guide-nav-link guide-toc-link">State Machine &amp; Threads</a>
+<a href="#l5-sec" class="guide-nav-link guide-toc-link">Security &amp; Scalability</a>
+<a href="#l5-codemap" class="guide-nav-link guide-toc-link">Verified Code Map</a>
+<a href="#l5-check" class="guide-nav-link guide-toc-link">Self-Check</a>
+{% elif active_slug == 'glossary' %}
+<a href="#glossary-list" class="guide-nav-link guide-toc-link">Glossary Terms</a>
+{% elif active_slug == 'faq' %}
+<a href="#faq-list" class="guide-nav-link guide-toc-link">Troubleshooting</a>
+{% elif active_slug == 'demo-roadmap' %}
+<a href="#demo-script" class="guide-nav-link guide-toc-link">10-Minute Demo Script</a>
+<a href="#roadmap-limits" class="guide-nav-link guide-toc-link">Honest Limits &amp; Roadmap</a>
+{% endif %}
+{% endblock %}
+
+{% block guide_body %}
+{% if active_slug == 'l0-start-here' %}
+<section id="l0-web" class="guide-card" data-guide-searchable>
+    <h2 class="h5 fw-bold mb-2">Level 0 · Start Here: How the Web Works</h2>
+    <p>Every website you open in a browser rests on five simple building blocks:</p>
+    <ul>
+        <li><strong>URL (Uniform Resource Locator):</strong> The address of a page, such as <code>https://example.com/courses/</code>.</li>
+        <li><strong>Server:</strong> The remote computer that listens for your request and sends back a response.</li>
+        <li><strong>HTML (HyperText Markup Language):</strong> The structured document returned by the server containing headings, paragraphs, and hyperlinks.</li>
+        <li><strong>Hyperlink:</strong> A clickable pointer (<code>&lt;a href="..."&gt;</code>) connecting one page to another page on the same site or an external site.</li>
+        <li><strong>Database (MySQL):</strong> Where this platform stores every crawled page, link, authority score, session click, and keyword so you can query and compare them.</li>
+    </ul>
+</section>
+<section id="l0-mining" class="guide-card" data-guide-searchable>
+    <h2 class="h5 fw-bold mb-2">What "Web Mining" Means &amp; The Business Problem</h2>
+    <p>A portal administrator often asks: <em>"Are visitors finding our most important pages, and do those pages clearly describe their topics?"</em> Web mining splits this into three disciplines:</p>
+    <ul>
+        <li><strong>Web Structure Mining (PageRank):</strong> Measures how internal links vote for a page's authority.</li>
+        <li><strong>Web Usage Mining:</strong> Measures real or simulated visitor sessions, bounce rates, and navigation paths.</li>
+        <li><strong>Web Content Mining (TF-IDF):</strong> Extracts the most distinctive keywords from each page's cleaned text.</li>
+    </ul>
+</section>
+<section id="l0-quickstart" class="guide-card" data-guide-searchable>
+    <h2 class="h5 fw-bold mb-2">10-Minute Quick Start</h2>
+    <ol>
+        <li><strong>Sign in</strong> at <code>{{ limits.login_url }}</code> (every route requires authentication).</li>
+        <li>Open <strong>Websites &amp; Crawler</strong>, enter a website name and public <code>http://</code> or <code>https://</code> URL, and click <strong>Save Website</strong>.</li>
+        <li>Set <strong>Max</strong> pages (1–{{ limits.max_pages_limit }}), <strong>D</strong> depth (0–{{ limits.max_depth_limit }}), keep <strong>Skip traps</strong> checked, and click <strong>Crawl</strong>.</li>
+        <li>Inspect the crawled pages and hyperlinks, or open <strong>Dashboard</strong> to see PageRank, Usage, Text Mining, and SQL reports together.</li>
+    </ol>
+    <div class="guide-svg-wrap">{{ diagrams.user_journey|safe }}</div>
+</section>
+<section id="l0-check" class="guide-card guide-qa" data-guide-searchable>
+    <h2 class="h5 fw-bold mb-2">Level 0 Self-Check</h2>
+    <details><summary>1. Why does the platform store crawled pages in MySQL instead of keeping them in memory?</summary><p class="mb-0 mt-2 small">Persisting pages, links, and scores in MySQL allows SQL indexing, pagination, views, stored procedures, and cross-module joins without re-crawling.</p></details>
+    <details><summary>2. What is the difference between a URL and HTML?</summary><p class="mb-0 mt-2 small">A URL is the address requested; HTML is the document returned by the web server.</p></details>
+    <details><summary>3. Which three web mining pillars does this platform combine?</summary><p class="mb-0 mt-2 small">Structure Mining (PageRank), Usage Mining (sessions/clicks), and Content Mining (TF-IDF keywords).</p></details>
+</section>
+
+{% elif active_slug == 'l1-ui-tour' %}
+<section id="l1-nav" class="guide-card" data-guide-searchable>
+    <h2 class="h5 fw-bold mb-2">Level 1 · Tour of Every Page in the UI</h2>
+    <ul>
+        <li><strong>Dashboard (<code>/dashboard/&lt;id&gt;/</code>):</strong> Top KPI cards, 3 interactive charts (PageRank vs Traffic, Top Keywords, Crawl Depth), Integrated Findings, Cross-Module Page Intelligence table with server-side search, and 3 ADBMS SQL Relational Report tabs.</li>
+        <li><strong>Websites &amp; Crawler (<code>/websites/</code>):</strong> 3-card console with Register Website, Registered Websites (launch crawl, edit, delete), and Recent Crawl Runs (Inspect, Dashboard).</li>
+        <li><strong>Crawl Results (<code>/websites/crawls/&lt;id&gt;/</code>):</strong> Live progress bar while running, depth chips, Crawl Log, Crawled Pages table, Extracted Hyperlinks table, and CSV exports.</li>
+        <li><strong>PageRank (<code>/pagerank/&lt;id&gt;/</code>):</strong> Custom damping factor runner, 4-node worked example, Top-15 chart, ranked pages table, and adjacency list.</li>
+        <li><strong>Usage Mining (<code>/usage/&lt;id&gt;/</code>):</strong> Upload real CSV/JSON clickstream logs or simulate synthetic sessions, plus bounce rate, entry/exit pages, transitions, and sequences.</li>
+        <li><strong>Text Mining (<code>/text-mining/&lt;id&gt;/</code>):</strong> Top corpus keywords chart, URL-section Topic Groups, and per-page TF-IDF keywords.</li>
+    </ul>
+</section>
+<section id="l1-buttons" class="guide-card" data-guide-searchable>
+    <h2 class="h5 fw-bold mb-2">Key Buttons &amp; What They Trigger</h2>
+    <ul>
+        <li><strong>Crawl:</strong> Locks the website row atomically, creates a <code>CrawlRun</code>, crawls pages, and auto-runs PageRank + TF-IDF.</li>
+        <li><strong>Run All Analytics:</strong> Re-runs PageRank, Usage Mining (synthetic if needed, preserving real logs), and Text Mining on a crawl run.</li>
+        <li><strong>Export CSV:</strong> Streams rows safely with spreadsheet formula-injection escaping.</li>
+        <li><strong>View SQL:</strong> Reveals the exact MySQL query behind each ADBMS relational report tab.</li>
+    </ul>
+</section>
+<section id="l1-check" class="guide-card guide-qa" data-guide-searchable>
+    <h2 class="h5 fw-bold mb-2">Level 1 Self-Check</h2>
+    <details><summary>1. Where do you upload a real server clickstream CSV?</summary><p class="mb-0 mt-2 small">On the Usage Mining page (<code>/usage/&lt;crawl_run_id&gt;/</code>) using the "Upload Clickstream Log (Real)" card.</p></details>
+    <details><summary>2. What does the "Inspect" button in Recent Crawl Runs open?</summary><p class="mb-0 mt-2 small">It opens Crawl Results (<code>/websites/crawls/&lt;id&gt;/</code>) showing pages, links, depth distribution, and any skipped URLs.</p></details>
+    <details><summary>3. Why does the Crawled Pages table have an Export CSV button?</summary><p class="mb-0 mt-2 small">To stream all rows in chunks with formula-injection protection for offline spreadsheet review.</p></details>
+</section>
+
+{% elif active_slug == 'l2-modules' %}
+<section id="m-crawler" class="guide-card" data-guide-searchable>
+    <h2 class="h5 fw-bold mb-2">Module 1 · Polite BFS Web Crawler</h2>
+    <p><strong>Purpose &amp; Business Value:</strong> Discovers internal pages and link structure safely without overloading target servers.</p>
+    <p><strong>Inputs &amp; Process:</strong> Takes <code>start_url</code>, <code>max_pages</code> (1–{{ limits.max_pages_limit }}), <code>max_depth</code> (0–{{ limits.max_depth_limit }}), and <code>skip_query_urls</code>. Validates scheme/SSRF, checks <code>/robots.txt</code>, enforces <code>Crawl-delay</code> (&le; {{ limits.max_crawl_delay_seconds }}s), fetches up to {{ limits.max_response_mb }} MB per page with redirect-hop validation (max {{ limits.max_redirects }} hops), parses HTML, and saves <code>WebPage</code> + <code>PageLink</code> in batches.</p>
+    <p><strong>Code &amp; Tables:</strong> <span class="guide-code-ref">crawler_engine.crawler:WebCrawler</span>, <span class="guide-code-ref">crawler_engine.robots:RobotsChecker</span>, <span class="guide-code-ref">crawler_engine.safety:validate_url_for_mode</span> · Tables: <code>websites_website</code>, <code>websites_crawlrun</code>, <code>web_pages</code>, <code>page_links</code>.</p>
+    <p><strong>Common Mistake &amp; Verification:</strong> Leaving <code>Skip traps</code> off on large sites can waste budget on <code>?search=</code> URLs. Verify by checking <code>CrawlRun.status == completed</code> and non-zero <code>pages_crawled</code>.</p>
+    <div class="guide-svg-wrap">{{ diagrams.crawl_workflow|safe }}</div>
+</section>
+<section id="m-pagerank" class="guide-card" data-guide-searchable>
+    <h2 class="h5 fw-bold mb-2">Module 2 · PageRank Authority Analysis</h2>
+    <p><strong>Purpose &amp; Business Value:</strong> Identifies structurally important pages—pages linked by many authoritative internal pages rank highest.</p>
+    <p><strong>Inputs &amp; Process:</strong> Reads internal <code>page_links</code> for a <code>CrawlRun</code>, resolves redirect aliases, builds a directed graph, distributes dangling-node rank evenly, and runs power iteration with damping <code>d</code> ({{ limits.damping_min }}–{{ limits.damping_max }}, default {{ limits.damping_default }}) until convergence.</p>
+    <p><strong>Code &amp; Tables:</strong> <span class="guide-code-ref">pagerank.algorithm:calculate_and_save_pagerank</span>, <span class="guide-code-ref">pagerank.graph_builder:build_hyperlink_graph</span> · Table: <code>pagerank_results</code>.</p>
+    <div class="guide-svg-wrap">{{ diagrams.pagerank_4node|safe }}</div>
+</section>
+<section id="m-usage" class="guide-card" data-guide-searchable>
+    <h2 class="h5 fw-bold mb-2">Module 3 · Web Usage Mining &amp; Sessionization</h2>
+    <p><strong>Purpose &amp; Business Value:</strong> Shows real visitor behavior—which pages attract hits, bounce rate, and common navigation sequences.</p>
+    <p><strong>Inputs &amp; Process:</strong> Accepts CSV/JSON uploads (max {{ limits.max_upload_mb }} MB, {{ limits.max_upload_rows }} rows) or generates synthetic random-walk sessions (never overwriting real sessions). Groups events per visitor using the inactivity timeout ({{ limits.session_timeout_min }}–{{ limits.session_timeout_max }}m, default {{ limits.session_timeout_default }}m), computes KPIs in SQL, and bounds Pandas path display to 500 sessions / {{ limits.usage_max_events }} events.</p>
+    <p><strong>Code &amp; Tables:</strong> <span class="guide-code-ref">usage_mining.sessionizer:sessionize_events_dataframe</span>, <span class="guide-code-ref">usage_mining.analyzer:analyze_usage</span> · Tables: <code>usage_sessions</code>, <code>usage_events</code>.</p>
+    <div class="guide-svg-wrap">{{ diagrams.session_timeline|safe }}</div>
+</section>
+<section id="m-text" class="guide-card" data-guide-searchable>
+    <h2 class="h5 fw-bold mb-2">Module 4 · Text Mining (TF-IDF &amp; Topic Groups)</h2>
+    <p><strong>Purpose &amp; Business Value:</strong> Summarizes what each page and URL section is actually about without manual tagging.</p>
+    <p><strong>Inputs &amp; Process:</strong> Strips <code>&lt;nav&gt;</code>, <code>&lt;footer&gt;</code>, and non-main <code>&lt;header&gt;/&lt;aside&gt;</code>, collapses duplicate SPA shells by <code>content_hash</code>, removes NLTK stopwords, runs scikit-learn TF-IDF with automatic <code>max_df</code> fallback, saves top-K ({{ limits.top_k_min }}–{{ limits.top_k_max }}, default {{ limits.top_k_default }}) keywords per page, and groups into top {{ limits.topic_groups_cap }} URL sections.</p>
+    <p><strong>Code &amp; Tables:</strong> <span class="guide-code-ref">text_mining.analyzer:analyze_and_save_text_mining</span>, <span class="guide-code-ref">text_mining.tfidf:compute_corpus_tfidf</span> · Table: <code>text_mining_results</code>.</p>
+    <div class="guide-svg-wrap">{{ diagrams.text_pipeline|safe }}</div>
+</section>
+<section id="l2-check" class="guide-card guide-qa" data-guide-searchable>
+    <h2 class="h5 fw-bold mb-2">Level 2 Self-Check</h2>
+    <details><summary>1. What happens if a target website's /robots.txt returns HTTP 503?</summary><p class="mb-0 mt-2 small">Per RFC 9309, RobotsChecker treats 5xx or network errors as disallow-all for that crawl run.</p></details>
+    <details><summary>2. How does Text Mining avoid crashing when a JS SPA returns 8 identical HTML pages?</summary><p class="mb-0 mt-2 small">It collapses identical pages by content_hash before TF-IDF and falls back when max_df pruning would leave zero terms.</p></details>
+    <details><summary>3. Will generating synthetic traffic delete uploaded real logs?</summary><p class="mb-0 mt-2 small">No. Only sessions with is_synthetic=True are replaced; real sessions (is_synthetic=False) are preserved.</p></details>
+</section>
+
+{% elif active_slug == 'l3-connections' %}
+<section id="l3-trace" class="guide-card" data-guide-searchable>
+    <h2 class="h5 fw-bold mb-2">Level 3 · Follow One Page Through All Four Modules</h2>
+    <ol>
+        <li><strong>Crawler:</strong> Fetches <code>https://example.com/courses/</code> at Depth 1, stores its SHA-256 <code>url_hash</code> and <code>content_hash</code> in <code>web_pages</code>, and records incoming/outgoing links in <code>page_links</code>.</li>
+        <li><strong>PageRank:</strong> Counts internal links pointing to <code>/courses/</code> and saves its converged <code>pagerank_score</code> in <code>pagerank_results</code>.</li>
+        <li><strong>Usage Mining:</strong> Matches clickstream hits for <code>/courses/</code> to its <code>WebPage</code> ID in <code>usage_events</code>.</li>
+        <li><strong>Text Mining:</strong> Extracts distinctive terms (e.g. <code>syllabus</code>, <code>enrollment</code>) into <code>text_mining_results</code>.</li>
+    </ol>
+    <div class="guide-svg-wrap">{{ diagrams.dashboard_feed|safe }}</div>
+</section>
+<section id="l3-findings" class="guide-card" data-guide-searchable>
+    <h2 class="h5 fw-bold mb-2">Integrated Findings, Spearman Correlation &amp; Simulated Traffic Caveat</h2>
+    <p>The Dashboard compares three winners: <strong>Most Important Page</strong> (highest PageRank), <strong>Most Visited Page</strong> (highest visits), and <strong>Top Keyword-Rich Page</strong> (highest TF-IDF score).</p>
+    <ul>
+        <li><strong>Spearman Correlation (<code>r</code>):</strong> Compares the <em>rank order</em> of PageRank vs visitor hits (more robust than Pearson on skewed web counts). Values near <code>+1.0</code> mean well-linked pages also receive the most traffic.</li>
+        <li><strong>Simulated Traffic Caveat:</strong> When no real logs are uploaded, synthetic sessions are generated by random-walking the link graph—so PageRank and synthetic traffic naturally correlate by construction. Always look for the <em>"(simulated traffic)"</em> note in Findings.</li>
+    </ul>
+</section>
+<section id="l3-check" class="guide-card guide-qa" data-guide-searchable>
+    <h2 class="h5 fw-bold mb-2">Level 3 Self-Check</h2>
+    <details><summary>1. Why does the Dashboard use Spearman instead of Pearson correlation?</summary><p class="mb-0 mt-2 small">Web visit counts and PageRank scores are heavily skewed; Spearman compares rank order and is less distorted by extreme outliers.</p></details>
+    <details><summary>2. Why should simulated traffic be interpreted cautiously?</summary><p class="mb-0 mt-2 small">Synthetic clicks follow the site's own link graph, so correlation with PageRank is partially built into the simulation.</p></details>
+    <details><summary>3. Which database key links all 4 modules together?</summary><p class="mb-0 mt-2 small">Each crawled page's primary key (web_pages.id) and crawl_run_id tie PageRank, UsageEvent, and TextMiningResult rows together.</p></details>
+</section>
+
+{% elif active_slug == 'l4-data-adbms' %}
+<section id="l4-erd" class="guide-card" data-guide-searchable>
+    <h2 class="h5 fw-bold mb-2">Level 4 · Relational Schema &amp; ER Diagram</h2>
+    <div class="guide-svg-wrap">{{ diagrams.er_diagram|safe }}</div>
+    <ul>
+        <li><code>websites_website</code> &rarr; registered domains (<code>start_url</code>, <code>allowed_host</code>, <code>analysis_mode</code>).</li>
+        <li><code>websites_crawlrun</code> &rarr; execution history, limits, <code>skip_query_urls</code>, status, timestamps.</li>
+        <li><code>web_pages</code> &rarr; crawled HTML text, title, depth, <code>url_hash</code>, <code>content_hash</code>.</li>
+        <li><code>page_links</code> &rarr; directed edges with denormalized <code>crawl_run_id</code> for fast per-run graph queries.</li>
+        <li><code>pagerank_results</code>, <code>usage_sessions</code>, <code>usage_events</code>, <code>text_mining_results</code> &rarr; module outputs.</li>
+    </ul>
+</section>
+<section id="l4-indexes" class="guide-card" data-guide-searchable>
+    <h2 class="h5 fw-bold mb-2">Why These Keys, Hashes &amp; Composite Indexes Exist</h2>
+    <ul>
+        <li><strong><code>url_hash</code> (SHA-256):</strong> MySQL cannot index arbitrarily long <code>VARCHAR(2048)</code> unique keys cleanly; a 64-char hash guarantees uniqueness per <code>crawl_run</code>.</li>
+        <li><strong><code>content_hash</code> (SHA-256):</strong> Enables single-query <code>GROUP BY</code> SPA duplicate detection without loading megabytes of page text.</li>
+        <li><strong><code>PageLink.crawl_run</code> + <code>idx_pagelink_crawl_internal</code>:</strong> Avoids joining <code>web_pages</code> on every link query; <code>EXPLAIN</code> improves from 10% filtered (<code>Using where</code>) to 100% index lookup.</li>
+    </ul>
+</section>
+<section id="l4-adbms" class="guide-card" data-guide-searchable>
+    <h2 class="h5 fw-bold mb-2">MySQL View, Stored Procedure &amp; Sample SQL</h2>
+    <p>Migration <code>websites/migrations/0006_adbms_view_and_proc.py</code> creates:</p>
+    <ul>
+        <li><strong>View <code>v_page_intelligence</code>:</strong> Combines <code>web_pages</code>, <code>pagerank_results</code>, and a correlated visit count subquery.</li>
+        <li><strong>Procedure <code>sp_crawl_summary(IN p_crawl_run_id BIGINT)</code>:</strong> Returns page, link, session, and keyword totals for one crawl run.</li>
+    </ul>
+    <pre class="bg-light p-3 border rounded small mb-0"><code>SELECT page_id, title, pagerank_score, total_visits
+FROM v_page_intelligence
+WHERE crawl_run_id = 1
+ORDER BY pagerank_score DESC
+LIMIT 10;
+
+CALL sp_crawl_summary(1);</code></pre>
+</section>
+<section id="l4-check" class="guide-card guide-qa" data-guide-searchable>
+    <h2 class="h5 fw-bold mb-2">Level 4 Self-Check</h2>
+    <details><summary>1. Why is crawl_run_id denormalized onto page_links?</summary><p class="mb-0 mt-2 small">So graph queries and link counts filter directly on page_links(crawl_run_id, is_internal) without joining web_pages.</p></details>
+    <details><summary>2. What does content_hash allow Text Mining and Crawl Results to avoid?</summary><p class="mb-0 mt-2 small">Loading full WebPage.content text into Python just to detect duplicate SPA shells.</p></details>
+    <details><summary>3. Where are v_page_intelligence and sp_crawl_summary created?</summary><p class="mb-0 mt-2 small">In MySQL migration websites/migrations/0006_adbms_view_and_proc.py (reversible RunPython).</p></details>
+</section>
+
+{% elif active_slug == 'l5-engineering' %}
+<section id="l5-arch" class="guide-card" data-guide-searchable>
+    <h2 class="h5 fw-bold mb-2">Level 5 · Architecture &amp; Request Lifecycle</h2>
+    <div class="guide-svg-wrap">{{ diagrams.request_lifecycle|safe }}</div>
+    <p>Every request passes Django's security/session/CSRF middleware, resolves through <code>config/urls.py</code>, runs DB-paginated queries in the app view, and renders escaped HTML or a streaming CSV.</p>
+</section>
+<section id="l5-state" class="guide-card" data-guide-searchable>
+    <h2 class="h5 fw-bold mb-2">CrawlRun State Machine, Threading &amp; Stale Recovery</h2>
+    <div class="guide-svg-wrap">{{ diagrams.state_machine|safe }}</div>
+    <p>When <code>CRAWL_SYNC=False</code> (production), <code>start_crawl_view</code> locks the <code>Website</code> row in <code>transaction.atomic()</code>, checks for active runs, spawns a daemon <code>threading.Thread</code> (calling <code>close_old_connections()</code> / <code>connection.close()</code>), and updates <code>pages_crawled</code> every 10 pages while <code>crawl_results.html</code> polls <code>/websites/crawls/&lt;id&gt;/status/</code> every 2 seconds. Crashed runs older than {{ limits.crawl_stale_minutes }} minutes are marked <code>failed</code>.</p>
+</section>
+<section id="l5-sec" class="guide-card" data-guide-searchable>
+    <h2 class="h5 fw-bold mb-2">Security, Scalability &amp; Deployment Checklist</h2>
+    <ul>
+        <li><strong>Security:</strong> <code>@login_required</code> on all routes, CSRF on all POSTs, SSRF + redirect-hop validation, <code>json_script</code> for chart payloads (no XSS), CSV formula escaping, and HTTPS/HSTS flags when <code>DEBUG=False</code>.</li>
+        <li><strong>Scalability:</strong> SQL <code>LIMIT/OFFSET</code> pagination (`{{ limits.page_size_choices }}`), deferred <code>WebPage.content</code> in list views, bounded Pandas session paths, and top-{{ limits.topic_groups_cap }} topic groups.</li>
+        <li><strong>Extending:</strong> Add a new Django app or analyzer module, add a foreign-keyed result model with a <code>crawl_run</code> index, wire a view + URL, and add tests using <code>tests/helpers.py</code>.</li>
+    </ul>
+</section>
+<section id="l5-codemap" class="guide-card" data-guide-searchable>
+    <h2 class="h5 fw-bold mb-2">Verified Code Map</h2>
+    <div class="table-responsive">
+        <table class="table wi-table align-middle mb-0">
+            <thead><tr><th class="text-start">Symbol (module:name)</th><th class="text-start">Responsibility</th></tr></thead>
+            <tbody>
+                {% for ref, desc in code_map_refs %}
+                <tr><td class="text-start"><span class="guide-code-ref">{{ ref }}</span></td><td class="text-start small text-muted">{{ desc }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+<section id="l5-check" class="guide-card guide-qa" data-guide-searchable>
+    <h2 class="h5 fw-bold mb-2">Level 5 Self-Check</h2>
+    <details><summary>1. Why must background crawl threads call close_old_connections() and connection.close()?</summary><p class="mb-0 mt-2 small">To prevent stale or leaked MySQL connections across threads.</p></details>
+    <details><summary>2. How does the platform prevent two simultaneous clicks from starting duplicate crawls?</summary><p class="mb-0 mt-2 small">start_crawl_view wraps the check in transaction.atomic() with Website.objects.select_for_update().</p></details>
+    <details><summary>3. How are chart JSON payloads protected against XSS in templates?</summary><p class="mb-0 mt-2 small">By using Django's built-in json_script template filter instead of raw string interpolation.</p></details>
+</section>
+
+{% elif active_slug == 'glossary' %}
+<section id="glossary-list" class="guide-card" data-guide-searchable>
+    <h2 class="h5 fw-bold mb-3">Glossary ({{ glossary_terms|length }} Key Terms)</h2>
+    <div class="table-responsive">
+        <table class="table wi-table align-middle mb-0">
+            <thead><tr><th class="text-start" style="width: 28%;">Term</th><th class="text-start">Plain-English Definition</th></tr></thead>
+            <tbody>
+                {% for term, defn in glossary_terms %}
+                <tr data-guide-searchable><td class="text-start fw-semibold small">{{ term }}</td><td class="text-start small text-muted">{{ defn }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% elif active_slug == 'faq' %}
+<section id="faq-list" class="guide-card" data-guide-searchable>
+    <h2 class="h5 fw-bold mb-3">FAQ &amp; Troubleshooting (Symptom &rarr; Cause &rarr; Fix)</h2>
+    <div class="table-responsive">
+        <table class="table wi-table align-middle mb-0">
+            <thead><tr><th class="text-start">Symptom</th><th class="text-start">Likely Cause</th><th class="text-start">Fix</th></tr></thead>
+            <tbody>
+                {% for sym, cause, fix in faq_items %}
+                <tr data-guide-searchable><td class="text-start fw-semibold small">{{ sym }}</td><td class="text-start small text-muted">{{ cause }}</td><td class="text-start small">{{ fix }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% elif active_slug == 'demo-roadmap' %}
+<section id="demo-script" class="guide-card" data-guide-searchable>
+    <h2 class="h5 fw-bold mb-2">10-Minute Viva / Project Demo Script</h2>
+    <ol>
+        <li><strong>0:00–2:00:</strong> Login and open <strong>Websites &amp; Crawler</strong>. Show SSRF validation + <code>Skip traps</code>. Launch a crawl on a public educational site and show the live progress bar.</li>
+        <li><strong>2:00–4:30:</strong> Open <strong>Crawl Results</strong>. Show depth chips, Crawled Pages, clickable Hyperlinks, and download an escaped CSV export.</li>
+        <li><strong>4:30–7:00:</strong> Step through <strong>PageRank</strong> (4-node worked example + top nodes), <strong>Usage Mining</strong> (upload real CSV vs synthetic simulation), and <strong>Text Mining</strong> (Topic Groups).</li>
+        <li><strong>7:00–10:00:</strong> Open <strong>Dashboard</strong>. Explain Integrated Findings + Spearman <code>r</code>, toggle <strong>View SQL</strong> on the ADBMS Relational Reports, and show <code>v_page_intelligence</code> + <code>sp_crawl_summary</code>.</li>
+    </ol>
+</section>
+<section id="roadmap-limits" class="guide-card" data-guide-searchable>
+    <h2 class="h5 fw-bold mb-2">Current Limitations &amp; Future Roadmap</h2>
+    <ul>
+        <li><strong>Static HTML Only:</strong> The crawler fetches HTTP HTML without a headless browser, so client-rendered JS SPAs return their shell HTML (handled safely via <code>content_hash</code> deduplication).</li>
+        <li><strong>Bounded Crawl Scale:</strong> Hard-capped at {{ limits.max_pages_limit }} pages and depth {{ limits.max_depth_limit }} per run to keep interactive runs fast.</li>
+        <li><strong>Synthetic Clickstream Caveat:</strong> Simulated sessions walk the link graph; real server logs should be uploaded for production behavioral accuracy.</li>
+        <li><strong>Future Work:</strong> Optional Playwright/headless rendering worker, sitemap.xml seeding, scheduled recurring crawls, and multi-tenant user ownership on websites.</li>
+    </ul>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,381 @@
+{% extends "base.html" %}
+
+{% block title %}Text Mining &amp; TF-IDF - Web Intelligence Platform{% endblock %}
+
+{% block content %}
+<div class="wi-page-header d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+        <h1 class="h4 wi-page-title">Web Content Mining &amp; TF-IDF Analysis</h1>
+        {% if crawl_run %}
+        <div class="text-muted small">
+            Crawl #{{ crawl_run.id }} · {{ crawl_run.website.name }} · <code>{{ crawl_run.website.start_url }}</code>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if crawl_runs %}
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <select class="form-select form-select-sm" style="width: auto;" onchange="if (this.value) window.location.href = this.value;">
+            {% for run in crawl_runs %}
+            <option value="{% url 'text_mining:detail' run.id %}" {% if crawl_run and run.id == crawl_run.id %}selected{% endif %}>
+                Crawl #{{ run.id }} — {{ run.website.name }} ({{ run.pages_crawled }}p)
+            </option>
+            {% endfor %}
+        </select>
+
+        {% if crawl_run %}
+        <form method="post" action="{% url 'text_mining:run' crawl_run.id %}" class="d-flex align-items-center gap-2" data-loading>
+            {% csrf_token %}
+            <div class="input-group input-group-sm" style="width: 150px;">
+                <span class="input-group-text">Top K/Page</span>
+                <input type="number" name="top_k" value="15" min="5" max="30" class="form-control">
+            </div>
+            <button type="submit" class="btn btn-wi-primary btn-sm" data-loading-text="Computing TF-IDF...">
+                <i class="bi bi-cpu me-1"></i> Run TF-IDF Analysis
+            </button>
+        </form>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+{% if not crawl_run %}
+<div class="wi-card p-4 text-center">
+    <i class="bi bi-file-earmark-text display-5 text-muted mb-2 d-block"></i>
+    <p class="mb-2 text-muted">No completed crawls found yet.</p>
+    <a href="{% url 'websites:website_input' %}" class="btn btn-wi-primary btn-sm">Go to Websites &amp; Crawler</a>
+</div>
+{% elif not report or report.total_keyword_rows == 0 %}
+<div class="wi-card p-4">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-8">
+            <div class="d-flex align-items-center gap-3 mb-2">
+                <span class="wi-icon-badge wi-icon-purple"><i class="bi bi-cpu"></i></span>
+                <div>
+                    <h2 class="h5 fw-bold mb-0">TF-IDF Analysis Not Run for Crawl #{{ crawl_run.id }} Yet</h2>
+                    <div class="small text-muted">{{ crawl_run.website.name }} · {{ crawl_run.pages_crawled }} page(s) ready to analyze</div>
+                </div>
+            </div>
+            <p class="small text-muted mb-3">
+                Run text cleaning, NLTK tokenization, English stop-word removal, and Scikit-learn TF-IDF vectorization to extract the highest-scoring domain keywords per page and store them in <code>text_mining_results</code>.
+            </p>
+            <form method="post" action="{% url 'text_mining:run' crawl_run.id %}" data-loading>
+                {% csrf_token %}
+                <input type="hidden" name="top_k" value="15">
+                <button type="submit" class="btn btn-wi-primary btn-sm" data-loading-text="Computing TF-IDF...">
+                    <i class="bi bi-play-fill me-1"></i> Run TF-IDF Analysis Now
+                </button>
+            </form>
+        </div>
+        <div class="col-lg-4">
+            <div class="bg-light border rounded-3 p-3 small">
+                <div class="fw-semibold text-dark mb-2">Pipeline Steps</div>
+                <div class="text-muted mb-1">1. Strip URLs, HTML &amp; punctuation</div>
+                <div class="text-muted mb-1">2. Tokenize via NLTK <code>RegexpTokenizer</code></div>
+                <div class="text-muted mb-1">3. Remove English stopwords</div>
+                <div class="text-muted">4. Score terms via <code>TfidfVectorizer</code></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% else %}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="wi-kpi-card h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="wi-kpi-label">Pages Analyzed</div>
+                    <div class="wi-kpi-value">{{ report.pages_analyzed }}</div>
+                </div>
+                <span class="wi-icon-badge wi-icon-indigo"><i class="bi bi-files"></i></span>
+            </div>
+            <div class="small text-muted mt-1">Deduplicated by content hash</div>
+            <a href="{% url 'websites:crawl_results' crawl_run.id %}" class="small text-decoration-none d-inline-block mt-1">
+                Crawl Details <i class="bi bi-arrow-right-short"></i>
+            </a>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="wi-kpi-card h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="wi-kpi-label">Unique Keywords</div>
+                    <div class="wi-kpi-value">{{ report.unique_keywords }}</div>
+                </div>
+                <span class="wi-icon-badge wi-icon-purple"><i class="bi bi-tags"></i></span>
+            </div>
+            <div class="small text-muted mt-1">Distinct TF-IDF terms</div>
+            <a href="#tm-topic-groups" class="small text-decoration-none d-inline-block mt-1">
+                Topic Groups <i class="bi bi-arrow-right-short"></i>
+            </a>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="wi-kpi-card h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="wi-kpi-label">Keyword Records</div>
+                    <div class="wi-kpi-value">{{ report.total_keyword_rows }}</div>
+                </div>
+                <span class="wi-icon-badge wi-icon-emerald"><i class="bi bi-database-check"></i></span>
+            </div>
+            <div class="small text-muted mt-1">Saved in text_mining_results</div>
+            <a href="#tm-page-keywords" class="small text-decoration-none d-inline-block mt-1">
+                Page Breakdown <i class="bi bi-arrow-right-short"></i>
+            </a>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="wi-kpi-card h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="wi-kpi-label">Topic Sections</div>
+                    <div class="wi-kpi-value">{{ report.topic_groups|length }}</div>
+                </div>
+                <span class="wi-icon-badge wi-icon-amber"><i class="bi bi-collection"></i></span>
+            </div>
+            <div class="small text-muted mt-1">URL section clusters</div>
+            <a href="{% url 'dashboard:detail' crawl_run.id %}" class="small text-decoration-none d-inline-block mt-1">
+                Dashboard <i class="bi bi-arrow-right-short"></i>
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="wi-card h-100">
+            <div class="wi-card-header flex-wrap gap-2">
+                <span><i class="bi bi-bar-chart-steps text-purple me-2"></i>Top Corpus Keywords by Max TF-IDF Score</span>
+                <div class="btn-group btn-group-sm" id="tfidfSwitcher" role="group" aria-label="Chart type">
+                    <button type="button" class="btn btn-primary" data-chart-type="bar">Bar</button>
+                    <button type="button" class="btn btn-outline-secondary" data-chart-type="line">Line</button>
+                    <button type="button" class="btn btn-outline-secondary" data-chart-type="area">Area</button>
+                    <button type="button" class="btn btn-outline-secondary" data-chart-type="pie">Pie</button>
+                    <button type="button" class="btn btn-outline-secondary" data-chart-type="doughnut">Doughnut</button>
+                    <button type="button" class="btn btn-outline-secondary" data-chart-type="polar">Polar</button>
+                    <button type="button" class="btn btn-outline-secondary" data-chart-type="histogram">Histogram</button>
+                </div>
+            </div>
+            <div class="p-3">
+                <canvas id="tfidfChart" height="145"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="wi-card h-100" data-ajax-table="tm-corpus">
+            <div class="wi-card-header">
+                <span><i class="bi bi-award text-primary me-2"></i>Corpus Keyword Rankings</span>
+            </div>
+            {% if corpus_keywords %}
+                {% include "includes/pagination.html" with page_obj=corpus_keywords position="top" %}
+            {% endif %}
+            <div class="table-responsive">
+                <table class="table wi-table table-sm align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Keyword</th>
+                            <th>Pages</th>
+                            <th>Max TF-IDF</th>
+                            <th>Avg TF-IDF</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for kw in corpus_keywords|default:report.top_corpus_keywords %}
+                        <tr>
+                            <td><span class="badge bg-primary-subtle text-primary">{{ kw.keyword }}</span></td>
+                            <td class="font-mono small">{{ kw.page_count }}</td>
+                            <td><code>{{ kw.max_tfidf }}</code></td>
+                            <td class="text-muted"><code>{{ kw.avg_tfidf }}</code></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if corpus_keywords %}
+                {% include "includes/pagination.html" with page_obj=corpus_keywords position="bottom" %}
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% if report.topic_groups %}
+<div class="wi-card mb-4" id="tm-topic-groups">
+    <div class="wi-card-header flex-wrap gap-2">
+        <span><i class="bi bi-collection text-primary me-2"></i>Topic Groups by URL Section (Topics vs. PageRank &amp; Usage)</span>
+        <a href="{% url 'text_mining:export_topics_csv' crawl_run.id %}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-download me-1"></i>Export CSV
+        </a>
+    </div>
+    <div class="table-responsive">
+        <table class="table wi-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th class="text-start" style="width: 22%;">URL Section</th>
+                    <th class="text-center" style="width: 10%;">Pages</th>
+                    <th class="text-center" style="width: 14%;">Avg PageRank</th>
+                    <th class="text-center" style="width: 12%;">Total Visits</th>
+                    <th class="text-start" style="width: 42%;">Representative Keywords</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for grp in report.topic_groups %}
+                <tr>
+                    <td class="text-start font-mono small fw-semibold">{{ grp.section }}</td>
+                    <td class="text-center font-mono small">{{ grp.page_count }}</td>
+                    <td class="text-center"><code class="text-primary">{{ grp.avg_pagerank }}</code></td>
+                    <td class="text-center"><span class="badge bg-info-subtle text-info-emphasis">{{ grp.total_visits }}</span></td>
+                    <td class="text-start small">
+                        <div class="d-flex flex-wrap align-items-center gap-1">
+                        {% for kw in grp.top_keywords %}
+                            <span class="wi-kw-chip">{{ kw }}</span>
+                        {% empty %}
+                            <span class="text-muted">-</span>
+                        {% endfor %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<div class="wi-card" id="tm-page-keywords" data-ajax-table="tm-pages">
+    <div class="wi-card-header flex-wrap gap-2">
+        <span><i class="bi bi-card-text text-primary me-2"></i>Per-Page Top Keywords (<code>text_mining_results</code>)</span>
+        <a href="{% url 'text_mining:export_keywords_csv' crawl_run.id %}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-download me-1"></i>Export CSV
+        </a>
+    </div>
+    {% if page_keywords %}
+        {% include "includes/pagination.html" with page_obj=page_keywords position="top" %}
+    {% endif %}
+    <div class="table-responsive">
+        <table class="table wi-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th class="text-start" style="width: 28%;">Page Title</th>
+                    <th class="text-center" style="width: 12%;">Filtered Tokens</th>
+                    <th class="text-start" style="width: 60%;">Top Keywords (Keyword · TF · TF-IDF)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in page_keywords|default:report.page_keywords %}
+                <tr>
+                    <td class="text-start small">
+                        <a href="{{ item.page.canonical_url }}" target="_blank" rel="noopener noreferrer" class="fw-semibold text-decoration-none text-dark d-block">
+                            {{ item.display_label|default:item.page.canonical_url }}
+                        </a>
+                        <a href="{{ item.page.canonical_url }}" target="_blank" rel="noopener noreferrer" class="text-muted font-mono small text-decoration-none text-break">
+                            {{ item.page.canonical_url }}
+                        </a>
+                    </td>
+                    <td class="text-center"><span class="badge bg-secondary-subtle text-secondary">{{ item.token_count }}</span></td>
+                    <td class="text-start small">
+                        <div class="d-flex flex-wrap align-items-center gap-1">
+                        {% for kw in item.keywords %}
+                            <span class="wi-kw-chip">
+                                <strong>{{ kw.keyword }}</strong>
+                                <span class="text-muted font-mono">tf={{ kw.tf }} | {{ kw.tfidf }}</span>
+                            </span>
+                        {% empty %}
+                            <span class="text-muted">No keywords extracted</span>
+                        {% endfor %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if page_keywords %}
+        {% include "includes/pagination.html" with page_obj=page_keywords position="bottom" %}
+    {% endif %}
+</div>
+
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+{% if report and report.total_keyword_rows > 0 %}
+{{ text_chart_data|json_script:"text-chart-data" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+Chart.defaults.font.family = "'Inter', sans-serif";
+Chart.defaults.color = '#64748b';
+
+const textChartData = JSON.parse(document.getElementById('text-chart-data').textContent);
+const tfidfKeywords = textChartData.keywords;
+const tfidfScores = textChartData.scores;
+
+let tfidfInstance = null;
+WICharts.bindSwitcher('tfidfSwitcher', function (mode) {
+    if (tfidfInstance) tfidfInstance.destroy();
+    const ctx = document.getElementById('tfidfChart');
+    if (mode === 'pie') {
+        tfidfInstance = new Chart(ctx, {
+            type: 'pie',
+            data: {
+                labels: tfidfKeywords,
+                datasets: [{ data: tfidfScores, backgroundColor: WICharts.PALETTE, borderWidth: 1 }]
+            },
+            options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+        });
+        return;
+    }
+    if (mode === 'histogram') {
+        const hist = WICharts.buildHistogram(tfidfScores, 5, 3);
+        tfidfInstance = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: hist.labels,
+                datasets: [{
+                    label: 'Keywords in TF-IDF Bucket',
+                    data: hist.counts,
+                    backgroundColor: 'rgba(124, 58, 237, 0.82)',
+                    borderRadius: 6,
+                    barPercentage: 0.96,
+                    categoryPercentage: 0.96
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: { x: { title: { display: true, text: 'TF-IDF Score Range' }, grid: { display: false } }, y: { beginAtZero: true, grid: { color: '#f1f5f9' } } }
+            }
+        });
+        return;
+    }
+    const isLine = mode === 'line';
+    tfidfInstance = new Chart(ctx, {
+        type: isLine ? 'line' : 'bar',
+        data: {
+            labels: tfidfKeywords,
+            datasets: [{
+                label: 'Max TF-IDF Score',
+                data: tfidfScores,
+                backgroundColor: isLine ? 'rgba(124, 58, 237, 0.18)' : 'rgba(124, 58, 237, 0.82)',
+                borderColor: '#7c3aed',
+                borderWidth: isLine ? 2.5 : 0,
+                borderRadius: 6,
+                tension: 0.3,
+                fill: isLine
+            }]
+        },
+        options: {
+            indexAxis: isLine ? 'x' : 'y',
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { beginAtZero: true, grid: { color: '#f1f5f9' } },
+                y: { beginAtZero: isLine, grid: { display: isLine } }
+            }
+        }
+    });
+});
+</script>
+{% endif %}
+{% endblock %}

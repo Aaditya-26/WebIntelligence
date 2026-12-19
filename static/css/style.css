@@ -1,0 +1,324 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root {
+    --wi-bg: #f4f6fb;
+    --wi-surface: #ffffff;
+    --wi-border: #e5e9f2;
+    --wi-text: #0f172a;
+    --wi-muted: #64748b;
+    --wi-primary: #4f46e5;
+    --wi-primary-dark: #4338ca;
+    --wi-accent: #0ea5e9;
+    --wi-success: #10b981;
+    --wi-purple: #7c3aed;
+    --wi-amber: #f59e0b;
+    --wi-radius: 14px;
+}
+
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: var(--wi-bg);
+    color: var(--wi-text);
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+main.wi-main {
+    flex: 1 0 auto;
+}
+
+code,
+.font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Top Navigation */
+.wi-navbar {
+    background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.14);
+}
+
+.wi-navbar .navbar-brand {
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.wi-brand-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #6366f1, #0ea5e9);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 1.05rem;
+    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.45);
+}
+
+.wi-navbar .nav-link {
+    color: rgba(226, 232, 240, 0.78);
+    font-weight: 500;
+    font-size: 0.9rem;
+    padding: 0.48rem 0.85rem;
+    border-radius: 8px;
+    transition: all 0.16s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.wi-navbar .nav-link:hover {
+    color: #ffffff;
+    background-color: rgba(255, 255, 255, 0.09);
+}
+
+.wi-navbar .nav-link.active {
+    color: #ffffff;
+    background: rgba(99, 102, 241, 0.35);
+    box-shadow: inset 0 0 0 1px rgba(129, 140, 248, 0.45);
+}
+
+/* Page Header Banner */
+.wi-page-header {
+    background: var(--wi-surface);
+    border: 1px solid var(--wi-border);
+    border-radius: var(--wi-radius);
+    padding: 1.25rem 1.5rem;
+    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.03);
+    margin-bottom: 1.5rem;
+}
+
+.wi-page-title {
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--wi-text);
+    margin-bottom: 0.25rem;
+}
+
+/* Cards & KPI Surfaces */
+.wi-card {
+    background: var(--wi-surface);
+    border: 1px solid var(--wi-border);
+    border-radius: var(--wi-radius);
+    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.035);
+    overflow: hidden;
+}
+
+.wi-card-header {
+    background: #ffffff;
+    border-bottom: 1px solid var(--wi-border);
+    padding: 0.9rem 1.25rem;
+    font-weight: 600;
+    font-size: 0.94rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.wi-kpi-card {
+    background: var(--wi-surface);
+    border: 1px solid var(--wi-border);
+    border-radius: var(--wi-radius);
+    padding: 1.1rem 1.15rem;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.03);
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
+    height: 100%;
+    position: relative;
+}
+
+.wi-kpi-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.07);
+}
+
+.wi-kpi-label {
+    font-size: 0.76rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--wi-muted);
+}
+
+.wi-kpi-value {
+    font-size: 1.65rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+    margin-top: 0.25rem;
+    color: var(--wi-text);
+}
+
+.wi-icon-badge {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+}
+
+.wi-icon-indigo { background: rgba(79, 70, 229, 0.12); color: #4f46e5; }
+.wi-icon-sky    { background: rgba(14, 165, 233, 0.12); color: #0284c7; }
+.wi-icon-emerald{ background: rgba(16, 185, 129, 0.12); color: #059669; }
+.wi-icon-purple { background: rgba(124, 58, 237, 0.12); color: #7c3aed; }
+.wi-icon-amber  { background: rgba(245, 158, 11, 0.14); color: #d97706; }
+.wi-icon-rose   { background: rgba(239, 68, 68, 0.12);  color: #dc2626; }
+
+/* Hero / Callout Banner */
+.wi-hero-banner {
+    background: linear-gradient(135deg, #312e81 0%, #4f46e5 55%, #0284c7 100%);
+    color: #ffffff;
+    border-radius: var(--wi-radius);
+    padding: 2rem;
+    box-shadow: 0 12px 30px rgba(79, 70, 229, 0.22);
+}
+
+/* Tables */
+.wi-table th,
+.wi-table td {
+    text-align: center;
+    vertical-align: middle;
+}
+
+.wi-table th:first-child,
+.wi-table td:first-child {
+    padding-left: 2rem;
+}
+
+.wi-table th:last-child,
+.wi-table td:last-child {
+    padding-right: 2rem;
+}
+
+.wi-table thead th {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--wi-muted);
+    background-color: #f8fafc;
+    border-bottom: 1px solid var(--wi-border);
+    padding-top: 0.7rem;
+    padding-bottom: 0.7rem;
+    font-weight: 600;
+}
+
+.wi-table tbody td {
+    padding-top: 0.68rem;
+    padding-bottom: 0.68rem;
+    border-color: #f1f5f9;
+}
+
+.wi-table tbody tr:hover {
+    background-color: #f8faff;
+}
+
+/* Pills & Badges */
+.wi-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.28rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.wi-kw-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.24rem 0.55rem;
+    border-radius: 8px;
+    font-size: 0.78rem;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    color: #1e293b;
+}
+
+.url-cell {
+    max-width: 320px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.wi-table .url-cell {
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.btn-wi-primary {
+    background-color: var(--wi-primary);
+    border-color: var(--wi-primary);
+    color: #ffffff;
+    font-weight: 500;
+}
+
+.btn-wi-primary:hover {
+    background-color: var(--wi-primary-dark);
+    border-color: var(--wi-primary-dark);
+    color: #ffffff;
+}
+
+.wi-footer {
+    border-top: 1px solid var(--wi-border);
+    background-color: #ffffff;
+    color: var(--wi-muted);
+    font-size: 0.82rem;
+    padding: 1rem 0;
+    margin-top: auto;
+}
+
+/* Auth / Login Split Card */
+.wi-auth-wrapper {
+    min-height: calc(100vh - 170px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.wi-auth-card {
+    background: var(--wi-surface);
+    border: 1px solid var(--wi-border);
+    border-radius: 18px;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08);
+    overflow: hidden;
+    max-width: 860px;
+    width: 100%;
+}
+
+.wi-auth-aside {
+    background: linear-gradient(145deg, #1e1b4b 0%, #4338ca 55%, #0284c7 100%);
+    color: #ffffff;
+    padding: 2.5rem 2.25rem;
+}
+
+.wi-auth-feature {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    font-size: 0.88rem;
+    color: rgba(255, 255, 255, 0.9);
+    margin-bottom: 0.75rem;
+}
+
+.wi-auth-feature i {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.14);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}

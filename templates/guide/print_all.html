@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Complete Guide (Printable) - Web Intelligence Platform{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'guide/guide.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="wi-page-header d-flex flex-wrap justify-content-between align-items-center gap-3 guide-no-print">
+    <div>
+        <h1 class="h4 wi-page-title">Web Intelligence Platform — Complete Printable Guide</h1>
+        <div class="text-muted small">Includes Overview, Levels L0–L5, Business Conditions, Glossary, FAQ, Demo Script &amp; Roadmap.</div>
+    </div>
+    <div class="d-flex gap-2">
+        <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">Print / Save PDF</button>
+        <a href="{% url 'guide:index' %}" class="btn btn-outline-secondary btn-sm">Back to Guide</a>
+    </div>
+</div>
+
+<section class="guide-card">
+    <h2 class="h4 fw-bold mb-2">Web Intelligence Platform — Complete Guide</h2>
+    <p class="text-muted mb-2">Zero-to-advanced documentation covering architecture, all 4 mining modules (BFS Crawler, PageRank, Usage Mining, Text Mining), ADBMS design, and live business rules.</p>
+    <div class="guide-svg-wrap">{{ diagrams.system_layers|safe }}</div>
+    <div class="guide-svg-wrap">{{ diagrams.user_journey|safe }}</div>
+</section>
+
+<section class="guide-card">
+    <h2 class="h5 fw-bold mb-2">Level 0 · Start Here: Web Basics &amp; Quick Start</h2>
+    <p>Every website rests on five building blocks: <strong>URL</strong> (page address), <strong>Server</strong> (responds to requests), <strong>HTML</strong> (document with text and links), <strong>Hyperlink</strong> (<code>&lt;a href&gt;</code>), and <strong>MySQL Database</strong> (stores pages, links, scores, clicks, keywords).</p>
+    <ol>
+        <li>Sign in at <code>{{ limits.login_url }}</code>.</li>
+        <li>Open <strong>Websites &amp; Crawler</strong>, enter a website name and public <code>http://</code> or <code>https://</code> URL, and click <strong>Save Website</strong>.</li>
+        <li>Set <strong>Max</strong> pages (1–{{ limits.max_pages_limit }}), <strong>D</strong> depth (0–{{ limits.max_depth_limit }}), keep <strong>Skip traps</strong> checked, and click <strong>Crawl</strong>.</li>
+        <li>Inspect crawled pages/links or open <strong>Dashboard</strong> for PageRank, Usage, Text Mining, and ADBMS SQL reports.</li>
+    </ol>
+</section>
+
+<section class="guide-card">
+    <h2 class="h5 fw-bold mb-2">Level 1 · Tour of the UI</h2>
+    <ul class="mb-0">
+        <li><strong>Dashboard (<code>/dashboard/&lt;id&gt;/</code>):</strong> KPIs, 3 interactive charts, Integrated Findings, Cross-Module Page Intelligence table, and 3 ADBMS SQL Relational Report tabs.</li>
+        <li><strong>Websites &amp; Crawler (<code>/websites/</code>):</strong> Register Website, Registered Websites (Crawl, Edit, Delete), and Recent Crawl Runs (Inspect, Dashboard).</li>
+        <li><strong>Crawl Results (<code>/websites/crawls/&lt;id&gt;/</code>):</strong> Live progress bar, depth chips, Crawl Log, Crawled Pages, Extracted Hyperlinks, and CSV exports.</li>
+        <li><strong>PageRank (<code>/pagerank/&lt;id&gt;/</code>):</strong> Custom damping factor runner, 4-node worked example, Top-15 chart, ranked pages, and adjacency list.</li>
+        <li><strong>Usage Mining (<code>/usage/&lt;id&gt;/</code>):</strong> Real CSV/JSON clickstream upload or synthetic simulation, bounce rate, entry/exit pages, transitions, and sequences.</li>
+        <li><strong>Text Mining (<code>/text-mining/&lt;id&gt;/</code>):</strong> Top corpus keywords chart, URL-section Topic Groups, and per-page TF-IDF keywords.</li>
+    </ul>
+</section>
+
+<section class="guide-card">
+    <h2 class="h5 fw-bold mb-2">Level 2 · The Four Modules</h2>
+    <h3 class="h6 fw-bold mt-2">1. Polite BFS Web Crawler</h3>
+    <p class="small">Validates scheme/SSRF, checks <code>/robots.txt</code> (5xx=block, delay &le; {{ limits.max_crawl_delay_seconds }}s), fetches up to {{ limits.max_response_mb }} MB with redirect-hop validation (max {{ limits.max_redirects }} hops), parses HTML, and saves <code>WebPage</code> + <code>PageLink</code>.</p>
+    <div class="guide-svg-wrap">{{ diagrams.crawl_workflow|safe }}</div>
+
+    <h3 class="h6 fw-bold mt-3">2. PageRank Authority Analysis</h3>
+    <p class="small">Builds a directed graph from internal <code>page_links</code>, distributes dangling-node rank evenly, and runs power iteration with damping <code>d</code> ({{ limits.damping_min }}–{{ limits.damping_max }}, default {{ limits.damping_default }}).</p>
+    <div class="guide-svg-wrap">{{ diagrams.pagerank_4node|safe }}</div>
+
+    <h3 class="h6 fw-bold mt-3">3. Web Usage Mining &amp; Sessionization</h3>
+    <p class="small">Ingests CSV/JSON logs (max {{ limits.max_upload_mb }} MB, {{ limits.max_upload_rows }} rows) or simulates random-walk sessions (never overwriting real logs), groups clicks by inactivity timeout ({{ limits.session_timeout_min }}–{{ limits.session_timeout_max }}m, default {{ limits.session_timeout_default }}m), and bounds Pandas path display to {{ limits.usage_max_events }} events.</p>
+    <div class="guide-svg-wrap">{{ diagrams.session_timeline|safe }}</div>
+
+    <h3 class="h6 fw-bold mt-3">4. Text Mining (TF-IDF &amp; Topic Groups)</h3>
+    <p class="small">Strips boilerplate tags, collapses duplicate SPA shells by <code>content_hash</code>, removes NLTK stopwords, runs TF-IDF with <code>max_df</code> fallback, saves top-{{ limits.top_k_default }} keywords ({{ limits.top_k_min }}–{{ limits.top_k_max }}), and groups top {{ limits.topic_groups_cap }} URL sections.</p>
+    <div class="guide-svg-wrap">{{ diagrams.text_pipeline|safe }}</div>
+</section>
+
+<section class="guide-card">
+    <h2 class="h5 fw-bold mb-2">Level 3 · How Modules Connect &amp; Integrated Findings</h2>
+    <p class="small">All modules link back to <code>web_pages.id</code> and <code>crawl_run_id</code>. The Dashboard combines PageRank (structural), Usage (popular), and TF-IDF (distinctive) using Spearman rank correlation (<code>r</code>), noting <em>"(simulated traffic)"</em> when synthetic sessions are used.</p>
+    <div class="guide-svg-wrap">{{ diagrams.dashboard_feed|safe }}</div>
+</section>
+
+<section class="guide-card">
+    <h2 class="h5 fw-bold mb-2">Level 4 · Data Architecture &amp; ADBMS</h2>
+    <div class="guide-svg-wrap">{{ diagrams.er_diagram|safe }}</div>
+    <ul class="small mb-0">
+        <li><strong>SHA-256 Hashes:</strong> <code>url_hash</code> enforces uniqueness on long URLs; <code>content_hash</code> detects duplicate SPA shells in one <code>GROUP BY</code>.</li>
+        <li><strong>Denormalized <code>PageLink.crawl_run</code> + <code>idx_pagelink_crawl_internal</code>:</strong> Direct composite index lookup without joining <code>web_pages</code>.</li>
+        <li><strong>MySQL Objects (migration <code>0006_adbms_view_and_proc</code>):</strong> View <code>v_page_intelligence</code> and procedure <code>sp_crawl_summary(IN p_crawl_run_id BIGINT)</code>.</li>
+    </ul>
+</section>
+
+<section class="guide-card">
+    <h2 class="h5 fw-bold mb-2">Level 5 · Engineering, State Machine &amp; Security</h2>
+    <div class="guide-svg-wrap">{{ diagrams.request_lifecycle|safe }}</div>
+    <div class="guide-svg-wrap">{{ diagrams.state_machine|safe }}</div>
+    <p class="small mb-2"><code>start_crawl_view</code> locks the <code>Website</code> row atomically, runs a daemon thread when <code>CRAWL_SYNC=False</code> (updating <code>pages_crawled</code> every 10 pages), and recovers runs older than {{ limits.crawl_stale_minutes }} minutes. Security includes <code>@login_required</code>, CSRF, SSRF + redirect-hop validation, <code>json_script</code>, and CSV formula escaping.</p>
+    <div class="table-responsive">
+        <table class="table wi-table table-sm align-middle mb-0">
+            <thead><tr><th class="text-start">Symbol (module:name)</th><th class="text-start">Responsibility</th></tr></thead>
+            <tbody>
+                {% for ref, desc in code_map_refs %}
+                <tr><td class="text-start"><span class="guide-code-ref">{{ ref }}</span></td><td class="text-start small text-muted">{{ desc }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="guide-card">
+    <h2 class="h5 fw-bold mb-2">Business Conditions &amp; Live Limits</h2>
+    <div class="table-responsive">
+        <table class="table wi-table table-sm align-middle mb-0">
+            <thead><tr><th class="text-start">Rule</th><th class="text-start">Live Value</th><th class="text-start">Where Enforced</th><th class="text-start">What the User Sees</th></tr></thead>
+            <tbody>
+                {% for item in business_conditions %}
+                <tr>
+                    <td class="text-start fw-semibold small">{{ item.rule }}</td>
+                    <td class="text-start small"><code>{{ item.value }}</code></td>
+                    <td class="text-start"><span class="guide-code-ref">{{ item.where }}</span></td>
+                    <td class="text-start small text-muted">{{ item.user_sees }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="guide-card">
+    <h2 class="h5 fw-bold mb-2">Glossary ({{ glossary_terms|length }} Key Terms)</h2>
+    <div class="table-responsive">
+        <table class="table wi-table table-sm align-middle mb-0">
+            <thead><tr><th class="text-start" style="width: 28%;">Term</th><th class="text-start">Definition</th></tr></thead>
+            <tbody>
+                {% for term, defn in glossary_terms %}
+                <tr><td class="text-start fw-semibold small">{{ term }}</td><td class="text-start small text-muted">{{ defn }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="guide-card">
+    <h2 class="h5 fw-bold mb-2">FAQ &amp; Troubleshooting</h2>
+    <div class="table-responsive">
+        <table class="table wi-table table-sm align-middle mb-0">
+            <thead><tr><th class="text-start">Symptom</th><th class="text-start">Likely Cause</th><th class="text-start">Fix</th></tr></thead>
+            <tbody>
+                {% for sym, cause, fix in faq_items %}
+                <tr><td class="text-start fw-semibold small">{{ sym }}</td><td class="text-start small text-muted">{{ cause }}</td><td class="text-start small">{{ fix }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="guide-card">
+    <h2 class="h5 fw-bold mb-2">10-Minute Demo Script &amp; Honest Roadmap</h2>
+    <ol class="small">
+        <li><strong>0:00–2:00:</strong> Login and open <strong>Websites &amp; Crawler</strong>. Show SSRF validation + <code>Skip traps</code>. Launch a crawl and show the progress bar.</li>
+        <li><strong>2:00–4:30:</strong> Open <strong>Crawl Results</strong>. Show depth chips, Crawled Pages, clickable Hyperlinks, and escaped CSV export.</li>
+        <li><strong>4:30–7:00:</strong> Step through <strong>PageRank</strong> (4-node worked example), <strong>Usage Mining</strong> (real CSV vs synthetic), and <strong>Text Mining</strong> (Topic Groups).</li>
+        <li><strong>7:00–10:00:</strong> Open <strong>Dashboard</strong>. Explain Integrated Findings + Spearman <code>r</code>, toggle <strong>View SQL</strong>, and show <code>v_page_intelligence</code> + <code>sp_crawl_summary</code>.</li>
+    </ol>
+    <p class="small text-muted mb-0"><strong>Limits &amp; Roadmap:</strong> Static HTML only (no headless JS browser), {{ limits.max_pages_limit }}-page / depth-{{ limits.max_depth_limit }} interactive cap, synthetic clickstream caveat when no real logs are uploaded. Future: Playwright worker, sitemap seeding, scheduled crawls.</p>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+window.addEventListener('load', function () {
+    window.print();
+});
+</script>
+{% endblock %}

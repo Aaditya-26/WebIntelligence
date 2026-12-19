@@ -1,0 +1,41 @@
+{% extends "guide/base_guide.html" %}
+
+{% block title %}Business Conditions - Guide - Web Intelligence Platform{% endblock %}
+
+{% block guide_toc %}
+<div class="small fw-bold text-uppercase text-muted mt-3 mb-2">On This Page</div>
+<a href="#bc-rules" class="guide-nav-link guide-toc-link">Enforced Rules &amp; Limits</a>
+{% endblock %}
+
+{% block guide_body %}
+<section id="bc-rules" class="guide-card" data-guide-searchable>
+    <h2 class="h5 fw-bold mb-2">Business Conditions, Rules &amp; Live Limits</h2>
+    <p class="text-muted small mb-3">
+        Every numeric threshold below is read live from <code>config/settings.py</code> and module constants—never hardcoded—so this table always reflects the active configuration.
+    </p>
+    <div class="table-responsive">
+        <table class="table wi-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th class="text-start">Rule</th>
+                    <th class="text-start">Why It Exists</th>
+                    <th class="text-start">Live Value</th>
+                    <th class="text-start">Where Enforced</th>
+                    <th class="text-start">What the User Sees</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in business_conditions %}
+                <tr>
+                    <td class="text-start fw-semibold small">{{ item.rule }}</td>
+                    <td class="text-start small text-muted">{{ item.why }}</td>
+                    <td class="text-start small"><code>{{ item.value }}</code></td>
+                    <td class="text-start"><span class="guide-code-ref">{{ item.where }}</span></td>
+                    <td class="text-start small text-muted">{{ item.user_sees }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}
