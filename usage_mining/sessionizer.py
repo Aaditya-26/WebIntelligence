@@ -17,6 +17,9 @@ from .models import UsageEvent, UsageSession
 
 MAX_UPLOAD_BYTES = 2 * 1024 * 1024  # 2 MB
 MAX_UPLOAD_ROWS = 10000
+SESSION_TIMEOUT_MIN = 5
+SESSION_TIMEOUT_MAX = 120
+SESSION_TIMEOUT_DEFAULT = 30
 
 
 @dataclass

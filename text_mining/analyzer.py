@@ -13,6 +13,11 @@ from websites.models import CrawlRun
 
 from .tfidf import compute_corpus_tfidf
 
+TOP_K_MIN = 5
+TOP_K_MAX = 30
+TOP_K_DEFAULT = 15
+MAX_TOPIC_GROUPS = 25
+
 
 @dataclass
 class TextMiningSummary:
@@ -195,8 +200,8 @@ def get_crawl_text_report(
             bucket['kw_scores'][kw] = max(bucket['kw_scores'].get(kw, 0.0), float(k['tfidf_score']))
 
     sorted_buckets = sorted(group_buckets.values(), key=lambda b: (-b['page_count'], -b['pr_sum']))
-    top_buckets = sorted_buckets[:25]
-    overflow_buckets = sorted_buckets[25:]
+    top_buckets = sorted_buckets[:MAX_TOPIC_GROUPS]
+    overflow_buckets = sorted_buckets[MAX_TOPIC_GROUPS:]
 
     topic_groups = []
     for bucket in top_buckets:

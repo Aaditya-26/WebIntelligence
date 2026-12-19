@@ -7,10 +7,18 @@ from crawler_engine.crawler import MAX_REDIRECTS, MAX_RESPONSE_BYTES
 from crawler_engine.robots import DEFAULT_USER_AGENT, MAX_CRAWL_DELAY_SECONDS
 from crawler_engine.safety import MAX_DEPTH_LIMIT, MAX_PAGES_LIMIT
 from pages.pagination import PAGE_SIZE_CHOICES
-from usage_mining.sessionizer import MAX_UPLOAD_BYTES, MAX_UPLOAD_ROWS
+from pagerank.algorithm import DAMPING_DEFAULT, DAMPING_MAX, DAMPING_MIN
+from text_mining.analyzer import MAX_TOPIC_GROUPS, TOP_K_DEFAULT, TOP_K_MAX, TOP_K_MIN
+from usage_mining.sessionizer import (
+    MAX_UPLOAD_BYTES,
+    MAX_UPLOAD_ROWS,
+    SESSION_TIMEOUT_DEFAULT,
+    SESSION_TIMEOUT_MAX,
+    SESSION_TIMEOUT_MIN,
+)
 
 from .content import CODE_MAP_REFS, FAQ_ITEMS, GLOSSARY_TERMS, GUIDE_SECTIONS
-from .diagrams import SVG_DIAGRAMS
+from .diagrams import get_diagrams
 
 
 def get_live_limits() -> dict:
@@ -31,17 +39,17 @@ def get_live_limits() -> dict:
         'max_upload_mb': MAX_UPLOAD_BYTES // (1024 * 1024),
         'max_upload_rows': MAX_UPLOAD_ROWS,
         'usage_max_events': int(getattr(settings, 'USAGE_MAX_EVENTS', 200000)),
-        'session_timeout_default': 30,
-        'session_timeout_min': 5,
-        'session_timeout_max': 120,
-        'damping_default': '0.85',
-        'damping_min': '0.10',
-        'damping_max': '0.99',
-        'top_k_default': 15,
-        'top_k_min': 5,
-        'top_k_max': 30,
+        'session_timeout_default': SESSION_TIMEOUT_DEFAULT,
+        'session_timeout_min': SESSION_TIMEOUT_MIN,
+        'session_timeout_max': SESSION_TIMEOUT_MAX,
+        'damping_default': f'{DAMPING_DEFAULT:.2f}',
+        'damping_min': f'{DAMPING_MIN:.2f}',
+        'damping_max': f'{DAMPING_MAX:.2f}',
+        'top_k_default': TOP_K_DEFAULT,
+        'top_k_min': TOP_K_MIN,
+        'top_k_max': TOP_K_MAX,
         'page_size_choices': ', '.join(str(c) for c in PAGE_SIZE_CHOICES),
-        'topic_groups_cap': 25,
+        'topic_groups_cap': MAX_TOPIC_GROUPS,
         'login_url': settings.LOGIN_URL,
     }
 
@@ -92,11 +100,11 @@ def get_business_conditions(limits: dict) -> list[dict]:
             'user_sees': 'Skipped page error logged in Crawl Log.',
         },
         {
-            'rule': 'One active crawl per website',
-            'why': 'Prevents duplicate concurrent crawls on the same site.',
-            'value': f'Atomic row lock; max concurrent = {limits["crawl_max_concurrent"]}',
+            'rule': 'One active crawl per website & concurrency queue',
+            'why': 'Prevents duplicate crawls on one site and caps total concurrent workers.',
+            'value': f'Atomic row lock on pending/running; CRAWL_MAX_CONCURRENT = {limits["crawl_max_concurrent"]}',
             'where': 'websites.views:start_crawl_view',
-            'user_sees': 'Warning banner refusing second crawl while running.',
+            'user_sees': 'Refuses second crawl for same site; other sites wait in "Queued" (pending) state until a slot opens.',
         },
         {
             'rule': 'Stale crawl timeout',
@@ -170,7 +178,7 @@ def _base_context(active_slug: str) -> dict:
         'guide_sections': GUIDE_SECTIONS,
         'active_slug': active_slug,
         'limits': limits,
-        'diagrams': SVG_DIAGRAMS,
+        'diagrams': get_diagrams(limits),
     }
 
 

@@ -68,7 +68,7 @@ SVG_DIAGRAMS: dict[str, str] = {
     <text x="537" y="36" fill="#14532d">completed</text>
     <line x1="345" y1="68" x2="465" y2="86" stroke="#dc2626" stroke-width="2"/>
     <rect x="465" y="66" width="265" height="42" rx="21" fill="#fee2e2" stroke="#dc2626"/>
-    <text x="597" y="92" fill="#7f1d1d">failed (error or stale &gt; 30m)</text>
+    <text x="597" y="92" fill="#7f1d1d">failed (error or stale &gt; {stale_minutes}m)</text>
   </g>
 </svg>""",
     'pagerank_4node': """
@@ -185,3 +185,14 @@ SVG_DIAGRAMS: dict[str, str] = {
   </g>
 </svg>""",
 }
+
+
+def get_diagrams(limits: dict) -> dict[str, str]:
+    """Return SVG diagrams with live limit values substituted."""
+    diagrams = dict(SVG_DIAGRAMS)
+    stale_minutes = int(limits.get('crawl_stale_minutes', 30))
+    diagrams['state_machine'] = diagrams['state_machine'].replace(
+        '{stale_minutes}',
+        str(stale_minutes),
+    )
+    return diagrams

@@ -15,7 +15,12 @@ from pages.pagination import paginate_items
 from pages.utils import build_page_label_map, extract_url_path
 from websites.models import CrawlRun
 
-from .algorithm import calculate_and_save_pagerank
+from .algorithm import (
+    DAMPING_DEFAULT,
+    DAMPING_MAX,
+    DAMPING_MIN,
+    calculate_and_save_pagerank,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -306,12 +311,12 @@ def run_pagerank_view(request, crawl_run_id):
     """Execute iterative PageRank on the specified CrawlRun and persist results."""
     crawl_run = get_object_or_404(CrawlRun, pk=crawl_run_id)
     try:
-        damping = float(request.POST.get('damping', '0.85'))
+        damping = float(request.POST.get('damping', str(DAMPING_DEFAULT)))
     except ValueError:
-        damping = 0.85
+        damping = DAMPING_DEFAULT
 
-    if not (0.1 <= damping <= 0.99):
-        messages.error(request, "Damping factor must be between 0.10 and 0.99.")
+    if not (DAMPING_MIN <= damping <= DAMPING_MAX):
+        messages.error(request, f"Damping factor must be between {DAMPING_MIN:.2f} and {DAMPING_MAX:.2f}.")
         return redirect('pagerank:detail', crawl_run_id=crawl_run.id)
 
     try:

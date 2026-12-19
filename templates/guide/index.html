@@ -21,6 +21,9 @@
         <li><strong>Content (Text Mining / TF-IDF):</strong> What distinctive topics and keywords describe each page and URL section?</li>
     </ul>
     <div class="guide-svg-wrap">{{ diagrams.system_layers|safe }}</div>
+    <div class="alert alert-warning mt-3 mb-0 small" role="note">
+        <strong>Data Honesty:</strong> When no real server clickstream log is uploaded, Usage Mining generates <em>synthetic</em> sessions via a random walk over the crawled link graph—so PageRank vs. visits naturally correlate by construction. Upload a real CSV/JSON log on the Usage Mining page for genuine visitor behavior; the Dashboard and Usage UI explicitly label synthetic vs. real sessions.
+    </div>
 </section>
 
 <section id="overview-path" class="guide-card" data-guide-searchable>

@@ -12,7 +12,13 @@ from pages.pagination import paginate_items
 from pages.utils import build_page_label_map
 from websites.models import CrawlRun
 
-from .analyzer import analyze_and_save_text_mining, get_crawl_text_report
+from .analyzer import (
+    TOP_K_DEFAULT,
+    TOP_K_MAX,
+    TOP_K_MIN,
+    analyze_and_save_text_mining,
+    get_crawl_text_report,
+)
 from .tokenizer import tokenize_and_filter
 
 logger = logging.getLogger(__name__)
@@ -103,9 +109,9 @@ def run_text_mining_view(request, crawl_run_id):
     """Run text cleaning, tokenization, stop-word removal, and TF-IDF on a CrawlRun."""
     crawl_run = get_object_or_404(CrawlRun, pk=crawl_run_id)
     try:
-        top_k = max(5, min(30, int(request.POST.get('top_k', 15))))
+        top_k = max(TOP_K_MIN, min(TOP_K_MAX, int(request.POST.get('top_k', TOP_K_DEFAULT))))
     except ValueError:
-        top_k = 15
+        top_k = TOP_K_DEFAULT
 
     try:
         summary = analyze_and_save_text_mining(crawl_run, top_k_per_page=top_k)

@@ -10,6 +10,10 @@ from websites.models import CrawlRun
 
 from .graph_builder import build_hyperlink_graph
 
+DAMPING_MIN = 0.10
+DAMPING_MAX = 0.99
+DAMPING_DEFAULT = 0.85
+
 
 @dataclass
 class PageRankSummary:

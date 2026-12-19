@@ -10,6 +10,9 @@ from websites.models import CrawlRun
 
 from .analyzer import analyze_usage
 from .sessionizer import (
+    SESSION_TIMEOUT_DEFAULT,
+    SESSION_TIMEOUT_MAX,
+    SESSION_TIMEOUT_MIN,
     generate_and_sessionize_clickstream,
     parse_uploaded_clickstream,
     sessionize_and_save,
@@ -115,9 +118,12 @@ def generate_usage_view(request, crawl_run_id):
         num_visitors = 25
 
     try:
-        timeout_minutes = max(5, min(120, int(request.POST.get('timeout_minutes', 30))))
+        timeout_minutes = max(
+            SESSION_TIMEOUT_MIN,
+            min(SESSION_TIMEOUT_MAX, int(request.POST.get('timeout_minutes', SESSION_TIMEOUT_DEFAULT))),
+        )
     except ValueError:
-        timeout_minutes = 30
+        timeout_minutes = SESSION_TIMEOUT_DEFAULT
 
     summary = generate_and_sessionize_clickstream(
         crawl_run,
@@ -143,9 +149,12 @@ def upload_usage_logs_view(request, crawl_run_id):
         return redirect('usage_mining:detail', crawl_run_id=crawl_run.id)
 
     try:
-        timeout_minutes = max(5, min(120, int(request.POST.get('timeout_minutes', 30))))
+        timeout_minutes = max(
+            SESSION_TIMEOUT_MIN,
+            min(SESSION_TIMEOUT_MAX, int(request.POST.get('timeout_minutes', SESSION_TIMEOUT_DEFAULT))),
+        )
     except ValueError:
-        timeout_minutes = 30
+        timeout_minutes = SESSION_TIMEOUT_DEFAULT
 
     try:
         raw_events = parse_uploaded_clickstream(uploaded_file)

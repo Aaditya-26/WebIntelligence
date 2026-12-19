@@ -13,7 +13,14 @@ from crawler_engine.crawler import MAX_REDIRECTS, MAX_RESPONSE_BYTES
 from crawler_engine.robots import MAX_CRAWL_DELAY_SECONDS
 from crawler_engine.safety import MAX_DEPTH_LIMIT, MAX_PAGES_LIMIT
 from guide.content import CODE_MAP_REFS, GLOSSARY_TERMS, GUIDE_SECTIONS
-from usage_mining.sessionizer import MAX_UPLOAD_ROWS
+from pagerank.algorithm import DAMPING_DEFAULT, DAMPING_MAX, DAMPING_MIN
+from text_mining.analyzer import MAX_TOPIC_GROUPS, TOP_K_DEFAULT, TOP_K_MAX, TOP_K_MIN
+from usage_mining.sessionizer import (
+    MAX_UPLOAD_ROWS,
+    SESSION_TIMEOUT_DEFAULT,
+    SESSION_TIMEOUT_MAX,
+    SESSION_TIMEOUT_MIN,
+)
 from websites.models import CrawlRun, Website
 
 
@@ -103,6 +110,10 @@ class GuideSafetyNetTests(TestCase):
         self.assertIn(str(MAX_UPLOAD_ROWS), html)
         self.assertIn(str(settings.CRAWL_STALE_MINUTES), html)
         self.assertIn(str(settings.USAGE_MAX_EVENTS), html)
+        self.assertIn(f'{SESSION_TIMEOUT_MIN}–{SESSION_TIMEOUT_MAX}m (default {SESSION_TIMEOUT_DEFAULT}m)', html)
+        self.assertIn(f'{DAMPING_MIN:.2f}–{DAMPING_MAX:.2f} (default {DAMPING_DEFAULT:.2f})', html)
+        self.assertIn(f'{TOP_K_MIN}–{TOP_K_MAX} (default {TOP_K_DEFAULT})', html)
+        self.assertIn(f'top {MAX_TOPIC_GROUPS} topic groups', html)
         self.assertGreaterEqual(len(GLOSSARY_TERMS), 30)
 
     def test_no_external_urls_in_guide_templates(self):
@@ -136,3 +147,20 @@ class GuideSafetyNetTests(TestCase):
         self.assertContains(resp, 'Glossary')
         self.assertContains(resp, 'FAQ &amp; Troubleshooting')
         self.assertContains(resp, '10-Minute Demo Script')
+
+    def test_f8_levels_have_self_checks_and_rendered_cdn_allowlist(self):
+        from urllib.parse import urlparse
+
+        self.client.force_login(self.user)
+        for slug in ('l0-start-here', 'l1-ui-tour', 'l2-modules', 'l3-connections', 'l4-data-adbms', 'l5-engineering'):
+            html = self.client.get(reverse('guide:section', args=[slug])).content.decode('utf-8')
+            self.assertGreaterEqual(html.count('<details>'), 3, f'{slug} needs >= 3 self-check questions')
+
+        allowed_hosts = {'cdn.jsdelivr.net'}
+        urls = [reverse('guide:index'), reverse('guide:print_all')] + [
+            reverse('guide:section', args=[s['slug']]) for s in GUIDE_SECTIONS
+        ]
+        for url in urls:
+            html = self.client.get(url).content.decode('utf-8')
+            for ext_url in re.findall(r'(?:src|href)=["\'](https?://[^"\']+)["\']', html, flags=re.IGNORECASE):
+                self.assertIn(urlparse(ext_url).netloc, allowed_hosts, f'Unexpected CDN host {ext_url} on {url}')
