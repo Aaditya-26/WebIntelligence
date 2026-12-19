@@ -6,7 +6,7 @@ from django.db import transaction
 from django.db.models import Avg, Count, Max
 
 from analysis.models import PageRankResult, TextMiningResult
-from pages.models import WebPage
+from pages.models import WebPage, compute_content_hash
 from pages.utils import build_page_label_map
 from usage_mining.models import UsageEvent
 from websites.models import CrawlRun
@@ -53,7 +53,7 @@ def analyze_and_save_text_mining(
     page_to_rep_id: dict[int, int] = {}
     for page in pages:
         doc_text = f"{page.title or ''} {page.content or ''}".strip()
-        chash = getattr(page, 'content_hash', '') or ''
+        chash = (getattr(page, 'content_hash', '') or '').strip() or compute_content_hash(page.content or '')
         if chash:
             if chash not in hash_to_rep_id:
                 hash_to_rep_id[chash] = page.id

@@ -168,3 +168,42 @@ class TextMiningIntegrationTests(TestCase):
         self.assertEqual(len(report.topic_groups), 26)
         self.assertEqual(report.topic_groups[-1]['section'], '(other 55 sections)')
         self.assertEqual(sum(g['page_count'] for g in report.topic_groups), 80)
+
+    def test_f4_blank_content_hash_fallback_dedupes_identical_pages(self):
+        from unittest.mock import patch
+        from pages.models import WebPage, compute_url_hash
+
+        blank_run = CrawlRun.objects.create(website=self.demo_site, status='completed', max_pages=10, max_depth=1, pages_crawled=8)
+        same_text = 'Single page application shared shell content angular react router'
+        WebPage.objects.bulk_create([
+            WebPage(
+                crawl_run=blank_run,
+                url=f'https://example.com/spa/{i}',
+                canonical_url=f'https://example.com/spa/{i}',
+                url_hash=compute_url_hash(f'https://example.com/spa/{i}'),
+                title='SPA App',
+                content=same_text,
+                content_hash='',
+                status_code=200,
+                crawl_depth=1,
+            )
+            for i in range(8)
+        ])
+
+        from text_mining.tfidf import compute_corpus_tfidf as real_tfidf
+        seen_doc_counts = []
+
+        def spy_tfidf(docs, **kw):
+            seen_doc_counts.append(len(docs))
+            return real_tfidf(docs, **kw)
+
+        with patch('text_mining.analyzer.compute_corpus_tfidf', side_effect=spy_tfidf):
+            summary = analyze_and_save_text_mining(blank_run, top_k_per_page=10)
+
+        self.assertEqual(seen_doc_counts, [1])
+        self.assertEqual(summary.pages_analyzed, 8)
+        kw_sets = [
+            list(TextMiningResult.objects.filter(page=p).order_by('keyword').values_list('keyword', flat=True))
+            for p in WebPage.objects.filter(crawl_run=blank_run)
+        ]
+        self.assertTrue(all(kws == kw_sets[0] and len(kws) > 0 for kws in kw_sets))
