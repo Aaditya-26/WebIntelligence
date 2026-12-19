@@ -4,6 +4,7 @@ Django settings for config project.
 Configured for Django 5.2.
 """
 
+import importlib.util
 import os
 import sys
 from pathlib import Path
@@ -55,6 +56,11 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    *(
+        ['whitenoise.middleware.WhiteNoiseMiddleware']
+        if importlib.util.find_spec('whitenoise') is not None
+        else []
+    ),
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -97,6 +103,8 @@ DATABASES = {
         'PORT': os.getenv('DB_PORT', '3306'),
     }
 }
+if os.getenv('DB_SSL_REQUIRED', 'False').lower() in ('1', 'true', 'yes'):
+    DATABASES['default']['OPTIONS'] = {'ssl': {}}
 
 
 # Password validation
@@ -169,6 +177,7 @@ LOGGING = {
 }
 
 if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
     SECURE_SSL_REDIRECT = os.getenv('SECURE_SSL_REDIRECT', 'True').lower() in ('1', 'true', 'yes')
     SESSION_COOKIE_SECURE = os.getenv('SESSION_COOKIE_SECURE', 'True').lower() in ('1', 'true', 'yes')
     CSRF_COOKIE_SECURE = os.getenv('CSRF_COOKIE_SECURE', 'True').lower() in ('1', 'true', 'yes')
