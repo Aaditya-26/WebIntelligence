@@ -63,6 +63,30 @@ class HygieneAndConfigTests(SimpleTestCase):
         missing = env_vars - defined_keys
         self.assertEqual(missing, set(), f'Missing env vars in .env.example: {missing}')
 
+    def test_f5_package_exclude_list(self):
+        from scripts.package import is_excluded
+
+        for blocked in [
+            Path('.env'),
+            Path('.venv/Scripts/python.exe'),
+            Path('.git/config'),
+            Path('config/__pycache__/settings.cpython-312.pyc'),
+            Path('foo.pyc'),
+            Path('logs/platform.log'),
+            Path('dist/webintelligence.zip'),
+            Path('staticfiles/admin/css/base.css'),
+            Path('db.sqlite3'),
+        ]:
+            self.assertTrue(is_excluded(blocked), f'{blocked} should be excluded')
+
+        for allowed in [
+            Path('manage.py'),
+            Path('.env.example'),
+            Path('config/settings.py'),
+            Path('templates/base.html'),
+        ]:
+            self.assertFalse(is_excluded(allowed), f'{allowed} should be included')
+
 
 class DemoModeGatingTests(TestCase):
     def test_t12_demo_mode_disabled_falls_back_to_public_rules_and_admin_readonly(self):
