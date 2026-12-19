@@ -11,6 +11,7 @@ class PlatformTestRunner(DiscoverRunner):
     def setup_test_environment(self, **kwargs):
         super().setup_test_environment(**kwargs)
         settings.ALLOW_DEMO_MODE = True
+        settings.CRAWL_SYNC = True
         root_logger = logging.getLogger()
         for handler in list(root_logger.handlers):
             if isinstance(handler, (logging.FileHandler, logging.handlers.RotatingFileHandler)):

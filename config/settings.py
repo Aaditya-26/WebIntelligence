@@ -6,7 +6,6 @@ Configured for Django 5.2.
 
 import importlib.util
 import os
-import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -192,7 +191,7 @@ EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 CRAWL_STALE_MINUTES = int(os.getenv('CRAWL_STALE_MINUTES', '30'))
-CRAWL_SYNC = os.getenv('CRAWL_SYNC', 'False').lower() in ('1', 'true', 'yes') or ('test' in sys.argv)
+CRAWL_SYNC = os.getenv('CRAWL_SYNC', 'False').lower() in ('1', 'true', 'yes')
 CRAWL_MAX_CONCURRENT = int(os.getenv('CRAWL_MAX_CONCURRENT', '1'))
 USAGE_MAX_EVENTS = int(os.getenv('USAGE_MAX_EVENTS', '200000'))
 ALLOW_DEMO_MODE = os.getenv('ALLOW_DEMO_MODE', 'False').lower() in ('1', 'true', 'yes')

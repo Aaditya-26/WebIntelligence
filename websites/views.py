@@ -9,6 +9,7 @@ from django.db.models import Count
 from django.db.models.functions import Left
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from crawler_engine.crawler import run_crawl
@@ -24,6 +25,20 @@ from .models import CrawlRun, Website
 from .services import mark_stale_crawl_runs
 
 logger = logging.getLogger(__name__)
+
+_SEMAPHORE_LOCK = threading.Lock()
+_CRAWL_SEMAPHORE: threading.BoundedSemaphore | None = None
+_CRAWL_SEMAPHORE_LIMIT: int | None = None
+
+
+def _get_crawl_semaphore() -> threading.BoundedSemaphore:
+    global _CRAWL_SEMAPHORE, _CRAWL_SEMAPHORE_LIMIT
+    limit = max(1, int(getattr(settings, 'CRAWL_MAX_CONCURRENT', 1)))
+    with _SEMAPHORE_LOCK:
+        if _CRAWL_SEMAPHORE is None or _CRAWL_SEMAPHORE_LIMIT != limit:
+            _CRAWL_SEMAPHORE = threading.BoundedSemaphore(limit)
+            _CRAWL_SEMAPHORE_LIMIT = limit
+        return _CRAWL_SEMAPHORE
 
 
 @login_required
@@ -89,8 +104,8 @@ def start_crawl_view(request, website_id):
             is_active=True,
         )
         mark_stale_crawl_runs(website=locked_website)
-        if CrawlRun.objects.filter(website=locked_website, status='running').exists():
-            messages.warning(request, f"A crawl is already running for '{locked_website.name}'. Please wait for it to finish.")
+        if CrawlRun.objects.filter(website=locked_website, status__in=('pending', 'running')).exists():
+            messages.warning(request, f"A crawl is already queued or running for '{locked_website.name}'. Please wait for it to finish.")
             return redirect('websites:website_input')
 
         crawl_run = crawl_form.save(commit=False)
@@ -149,8 +164,11 @@ def start_crawl_view(request, website_id):
             )
 
     def _background_worker(run_id: int, run_auto: bool) -> None:
+        sem = _get_crawl_semaphore()
+        sem.acquire()
         try:
             close_old_connections()
+            CrawlRun.objects.filter(pk=run_id, status='pending').update(status='running')
             run_obj = CrawlRun.objects.select_related('website').get(pk=run_id)
             summary = run_crawl(run_obj)
             if summary.status == 'completed' and run_auto and summary.pages_crawled > 0:
@@ -162,22 +180,27 @@ def start_crawl_view(request, website_id):
                     analyze_and_save_text_mining(run_obj, top_k_per_page=15)
                 except Exception:
                     logger.exception("Background Auto Text Mining failed for Crawl #%s", run_id)
-        except Exception:
+        except Exception as exc:
             logger.exception("Background crawl worker failed for Crawl #%s", run_id)
+            CrawlRun.objects.filter(pk=run_id).update(
+                status='failed',
+                completed_at=timezone.now(),
+                error_summary=f"Background crawl failed: {exc}",
+            )
         finally:
+            sem.release()
             connection.close()
 
     if getattr(settings, 'CRAWL_SYNC', False):
         _run_sync()
     else:
-        CrawlRun.objects.filter(pk=crawl_run.pk, status='pending').update(status='running')
         thread = threading.Thread(
             target=_background_worker,
             args=(crawl_run.id, auto_analyze),
             daemon=True,
         )
         thread.start()
-        messages.info(request, f"Crawl #{crawl_run.id} started in the background. Progress updates automatically.")
+        messages.info(request, f"Crawl #{crawl_run.id} queued in the background. Progress updates automatically.")
 
     return redirect('websites:crawl_results', crawl_run_id=crawl_run.id)
 
@@ -190,6 +213,8 @@ def crawl_status_view(request, crawl_run_id):
         {
             'id': crawl_run.id,
             'status': crawl_run.status,
+            'status_label': 'Queued' if crawl_run.status == 'pending' else crawl_run.get_status_display(),
+            'queued': crawl_run.status == 'pending',
             'pages_crawled': crawl_run.pages_crawled,
             'max_pages': crawl_run.max_pages,
             'error_summary': crawl_run.error_summary or '',

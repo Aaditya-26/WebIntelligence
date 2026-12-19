@@ -8,20 +8,28 @@ from .models import CrawlRun
 
 
 def mark_stale_crawl_runs(website=None, stale_minutes: int | None = None) -> int:
-    """Mark any CrawlRun stuck in 'running' beyond CRAWL_STALE_MINUTES as failed."""
+    """Mark stale 'pending' (>5m) and 'running' (>CRAWL_STALE_MINUTES) CrawlRuns as failed."""
+    now = timezone.now()
     minutes = stale_minutes if stale_minutes is not None else getattr(settings, 'CRAWL_STALE_MINUTES', 30)
-    cutoff = timezone.now() - timedelta(minutes=minutes)
+    running_cutoff = now - timedelta(minutes=minutes)
+    pending_cutoff = now - timedelta(minutes=5)
 
-    qs = CrawlRun.objects.filter(status='running')
+    base_qs = CrawlRun.objects.all()
     if website is not None:
-        qs = qs.filter(website=website)
+        base_qs = base_qs.filter(website=website)
 
-    stale_qs = qs.filter(
-        Q(started_at__isnull=False, started_at__lt=cutoff)
-        | Q(started_at__isnull=True, created_at__lt=cutoff)
-    )
-    return stale_qs.update(
+    pending_marked = base_qs.filter(status='pending', created_at__lt=pending_cutoff).update(
         status='failed',
-        completed_at=timezone.now(),
+        completed_at=now,
+        error_summary='Marked failed after exceeding 5-minute queue wait limit.',
+    )
+
+    running_marked = base_qs.filter(status='running').filter(
+        Q(started_at__isnull=False, started_at__lt=running_cutoff)
+        | Q(started_at__isnull=True, created_at__lt=running_cutoff)
+    ).update(
+        status='failed',
+        completed_at=now,
         error_summary=f'Marked failed after exceeding {minutes}-minute runtime limit.',
     )
+    return pending_marked + running_marked

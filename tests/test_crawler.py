@@ -3,7 +3,7 @@ from urllib.parse import urlparse
 
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError
-from django.test import Client, TestCase, override_settings
+from django.test import Client, TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 import requests
 
@@ -628,3 +628,89 @@ class DemoCrawlIntegrationTests(TestCase):
             self.assertEqual(start_resp.status_code, 302)
             mock_thread.assert_called_once()
             mock_thread.return_value.start.assert_called_once()
+
+    def test_f2_pending_guard_stale_pending_and_semaphore_concurrency(self):
+        import threading
+        import time
+        from datetime import timedelta
+        from unittest.mock import patch
+        from django.test import override_settings
+        from django.utils import timezone
+        from websites.services import mark_stale_crawl_runs
+
+        self.client.force_login(self.user)
+
+        # 1. Pending run blocks a second start on the same website
+        pending_run = CrawlRun.objects.create(website=self.demo_site, max_pages=10, max_depth=1, status='pending')
+        dup_resp = self.client.post(
+            reverse('websites:start_crawl', args=[self.demo_site.id]),
+            {'max_pages': '10', 'max_depth': '1'},
+        )
+        self.assertEqual(dup_resp.status_code, 302)
+        self.assertEqual(CrawlRun.objects.filter(website=self.demo_site, status='pending').count(), 1)
+
+        # Status JSON reports queued for pending runs
+        q_resp = self.client.get(reverse('websites:crawl_status', args=[pending_run.id]))
+        self.assertTrue(q_resp.json()['queued'])
+        self.assertEqual(q_resp.json()['status_label'], 'Queued')
+
+        # 2. Stale pending (> 5 min) becomes failed
+        CrawlRun.objects.filter(pk=pending_run.pk).update(created_at=timezone.now() - timedelta(minutes=6))
+        self.assertEqual(mark_stale_crawl_runs(website=self.demo_site), 1)
+        pending_run.refresh_from_db()
+        self.assertEqual(pending_run.status, 'failed')
+
+
+class CrawlConcurrencyTransactionTests(TransactionTestCase):
+    def test_f2_two_queued_runs_with_limit_one_never_overlap(self):
+        import threading
+        import time
+        from unittest.mock import patch
+
+        user = get_user_model().objects.create_user(username='conc_user', password='pass12345')
+        site1 = Website.objects.create(
+            name='Conc Site 1',
+            start_url='https://example.edu/',
+            allowed_host='example.edu',
+            analysis_mode='public',
+        )
+        site2 = Website.objects.create(
+            name='Conc Site 2',
+            start_url='https://example.org/',
+            allowed_host='example.org',
+            analysis_mode='public',
+        )
+        self.client.force_login(user)
+
+        active = 0
+        max_active = 0
+        lock = threading.Lock()
+        threads = []
+        real_thread = threading.Thread
+
+        def fake_crawl(cr, **kwargs):
+            nonlocal active, max_active
+            with lock:
+                active += 1
+                max_active = max(max_active, active)
+            time.sleep(0.05)
+            with lock:
+                active -= 1
+            cr.status = 'completed'
+            cr.save(update_fields=['status'])
+            return type('S', (), {'status': 'completed', 'pages_crawled': 0, 'links_recorded': 0, 'errors': []})()
+
+        def capture_thread(*args, **kwargs):
+            t = real_thread(*args, **kwargs)
+            threads.append(t)
+            return t
+
+        with override_settings(CRAWL_SYNC=False, CRAWL_MAX_CONCURRENT=1), \
+             patch('websites.views.run_crawl', side_effect=fake_crawl), \
+             patch('websites.views.threading.Thread', side_effect=capture_thread):
+            self.client.post(reverse('websites:start_crawl', args=[site1.id]), {'max_pages': '5', 'max_depth': '1'})
+            self.client.post(reverse('websites:start_crawl', args=[site2.id]), {'max_pages': '5', 'max_depth': '1'})
+
+        for t in threads:
+            t.join(timeout=5)
+        self.assertEqual(max_active, 1)
