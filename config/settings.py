@@ -102,8 +102,11 @@ DATABASES = {
         'PORT': os.getenv('DB_PORT', '3306'),
     }
 }
-if os.getenv('DB_SSL_REQUIRED', 'False').lower() in ('1', 'true', 'yes'):
-    DATABASES['default']['OPTIONS'] = {'ssl': {}}
+from config.db_options import get_mysql_options
+
+_mysql_options = get_mysql_options()
+if _mysql_options:
+    DATABASES['default']['OPTIONS'] = _mysql_options
 
 
 # Password validation

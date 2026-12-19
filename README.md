@@ -9,6 +9,7 @@ An MCA ADBMS project built with **Django 5.2**, **MySQL**, **NetworkX**, **Panda
 - **Web Usage Mining**: Real CSV/JSON clickstream upload (preserved across synthetic runs), SQL-aggregated KPIs and top pages, bounded Pandas path/sequence analysis (`USAGE_MAX_EVENTS`), and bounce-rate / entry-exit metrics.
 - **TF-IDF Text Mining**: Boilerplate-stripped HTML extraction (`<nav>`, `<footer>`, non-main `<header>`/`<aside>`), duplicate SPA content collapsing (`content_hash`), automatic `max_df` fallback, and capped URL-section topic groups.
 - **ADBMS Relational Layer**: MySQL `VIEW v_page_intelligence`, stored procedure `sp_crawl_summary(IN p_crawl_run_id BIGINT)`, composite indexes (`idx_pagelink_crawl_internal`, `idx_webpage_crawl_content_hash`, `idx_crawlrun_status_created`), and scoped SQL queries (`docs/adbms_queries.sql`).
+- **In-App Guide**: Built-in documentation at `/guide/` (linked from the footer on every page) covering a 6-level learning path, live Business Conditions, SVG diagrams, Glossary, and FAQ.
 
 ## Setup
 
@@ -33,3 +34,14 @@ An MCA ADBMS project built with **Django 5.2**, **MySQL**, **NetworkX**, **Panda
 - `python manage.py test` — Run all 53 automated tests (network-independent).
 - `python manage.py mark_stale_crawls` — Mark stale `running` crawls older than `CRAWL_STALE_MINUTES` (default 30) as `failed`.
 - `python manage.py setup_adbms_objects` — Re-create `v_page_intelligence` and `sp_crawl_summary` on MySQL.
+
+## Deploy (Docker/Render/Aiven)
+
+The `Dockerfile` installs `requirements-deploy.txt`, collects static files, runs as non-root `appuser`, exposes a `/accounts/login/` `HEALTHCHECK`, and runs `manage.py migrate --noinput` before starting Gunicorn.
+
+Required environment variables in production:
+- `SECRET_KEY`, `DEBUG=False`, `ALLOWED_HOSTS=.onrender.com`
+- `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT`
+- `DB_SSL_REQUIRED=True` (for managed MySQL like Aiven) or `DB_SSL_CA=/path/to/ca.pem`
+- `CRAWL_SYNC=False`, `CRAWL_MAX_CONCURRENT=1`, `USAGE_MAX_EVENTS=200000`
+- `SECURE_SSL_REDIRECT=True`, `SESSION_COOKIE_SECURE=True`, `CSRF_COOKIE_SECURE=True`, `SECURE_HSTS_SECONDS=31536000`

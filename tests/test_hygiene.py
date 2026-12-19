@@ -213,3 +213,16 @@ class ExportEndpointsAndStreamCsvTests(TestCase):
 
             missing = self.client.get(reverse(url_name, args=[999999]))
             self.assertEqual(missing.status_code, 404, f'{url_name} should 404 on unknown run')
+
+
+class DbOptionsTests(SimpleTestCase):
+    def test_f11_get_mysql_options_ssl_precedence(self):
+        from config.db_options import get_mysql_options
+
+        self.assertEqual(get_mysql_options({}), {})
+        self.assertEqual(get_mysql_options({'DB_SSL_REQUIRED': 'False'}), {})
+        self.assertEqual(get_mysql_options({'DB_SSL_REQUIRED': 'True'}), {'ssl_mode': 'REQUIRED'})
+        self.assertEqual(
+            get_mysql_options({'DB_SSL_REQUIRED': 'True', 'DB_SSL_CA': '/etc/ssl/ca.pem'}),
+            {'ssl': {'ca': '/etc/ssl/ca.pem'}},
+        )
