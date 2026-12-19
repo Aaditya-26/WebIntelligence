@@ -301,7 +301,7 @@ class DemoCrawlIntegrationTests(TestCase):
             raise AssertionError(f"Blocked redirect target must never be fetched: {url}")
 
         summary = run_crawl(crawl_run, fetcher=fake_fetcher, delay_seconds=0, check_dns=False)
-        self.assertEqual(summary.status, 'completed')
+        self.assertEqual(summary.status, 'failed')
         self.assertEqual(summary.pages_crawled, 0)
         self.assertNotIn('http://127.0.0.1/internal-secret', fetched_urls)
         self.assertTrue(any('blocked' in err for err in summary.errors))
@@ -714,3 +714,36 @@ class CrawlConcurrencyTransactionTests(TransactionTestCase):
         for t in threads:
             t.join(timeout=5)
         self.assertEqual(max_active, 1)
+
+    def test_f3_robots_503_zero_pages_marks_failed_and_analytics_errors_persisted(self):
+        from unittest.mock import patch
+
+        site = Website.objects.create(
+            name='Robots 503 Site',
+            start_url='https://example.edu/',
+            allowed_host='example.edu',
+            analysis_mode='public',
+        )
+        run = CrawlRun.objects.create(website=site, max_pages=5, max_depth=1)
+
+        def fetcher_503(url):
+            return SimpleNamespace(status_code=503, url=url, headers={}, text='')
+
+        summary = run_crawl(run, fetcher=fetcher_503, delay_seconds=0, check_dns=False)
+        self.assertEqual(summary.status, 'failed')
+        self.assertEqual(summary.pages_crawled, 0)
+        run.refresh_from_db()
+        self.assertEqual(run.status, 'failed')
+        self.assertTrue(run.error_summary)
+
+        user = get_user_model().objects.create_user(username='f3_user', password='pass12345')
+        self.client.force_login(user)
+        with patch('websites.views.run_crawl', side_effect=lambda cr, **kw: (CrawlRun.objects.filter(pk=cr.pk).update(status='completed', pages_crawled=1), type('S', (), {'status': 'completed', 'pages_crawled': 1, 'links_recorded': 0, 'errors': []})())[1]), \
+             patch('websites.views.calculate_and_save_pagerank', side_effect=RuntimeError('pr oops')), \
+             patch('websites.views.analyze_and_save_text_mining', side_effect=RuntimeError('tm oops')):
+            self.client.post(reverse('websites:start_crawl', args=[site.id]), {'max_pages': '5', 'max_depth': '1'})
+
+        latest = CrawlRun.objects.filter(website=site).order_by('-id').first()
+        self.assertEqual(latest.status, 'completed')
+        self.assertIn('PageRank failed: pr oops', latest.error_summary)
+        self.assertIn('Text Mining failed: tm oops', latest.error_summary)

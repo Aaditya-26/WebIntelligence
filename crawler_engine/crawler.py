@@ -323,15 +323,16 @@ class WebCrawler:
 
                 all_errors = list(robots_checker.errors) + list(errors)
                 log_lines = [f"robots.txt skipped: {u}" for u in skipped_robots] + all_errors
+                final_status = 'failed' if (len(created_pages) == 0 and (all_errors or skipped_robots)) else 'completed'
                 self.crawl_run.pages_crawled = len(created_pages)
-                self.crawl_run.status = 'completed'
+                self.crawl_run.status = final_status
                 self.crawl_run.completed_at = timezone.now()
                 self.crawl_run.error_summary = '\n'.join(log_lines[:100])
                 self.crawl_run.save(update_fields=['pages_crawled', 'status', 'completed_at', 'error_summary'])
 
             return CrawlSummary(
                 crawl_run_id=self.crawl_run.id,
-                status='completed',
+                status=final_status,
                 pages_crawled=len(created_pages),
                 links_recorded=len(link_objects),
                 skipped_robots=skipped_robots,

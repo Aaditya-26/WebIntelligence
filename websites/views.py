@@ -114,6 +114,11 @@ def start_crawl_view(request, website_id):
 
     auto_analyze = request.POST.get('auto_analyze', 'on') == 'on'
 
+    def _append_crawl_error(run_obj: CrawlRun, note: str) -> None:
+        existing = (run_obj.error_summary or '').strip()
+        run_obj.error_summary = f"{existing}\n{note}".strip() if existing else note
+        run_obj.save(update_fields=['error_summary'])
+
     def _run_sync():
         summary = run_crawl(crawl_run)
         if summary.status == 'completed':
@@ -125,14 +130,18 @@ def start_crawl_view(request, website_id):
                     ok_parts.append(f"PageRank computed ({pr_summary.results_saved} nodes)")
                 except Exception as exc:
                     logger.exception("Auto PageRank failed for Crawl #%s", crawl_run.id)
-                    warn_parts.append(f"PageRank failed: {exc}")
+                    msg = f"PageRank failed: {exc}"
+                    warn_parts.append(msg)
+                    _append_crawl_error(crawl_run, msg)
 
                 try:
                     tm_summary = analyze_and_save_text_mining(crawl_run, top_k_per_page=15)
                     ok_parts.append(f"{tm_summary.keywords_saved} TF-IDF keywords extracted")
                 except Exception as exc:
                     logger.exception("Auto Text Mining failed for Crawl #%s", crawl_run.id)
-                    warn_parts.append(f"Text Mining failed: {exc}")
+                    msg = f"Text Mining failed: {exc}"
+                    warn_parts.append(msg)
+                    _append_crawl_error(crawl_run, msg)
 
                 if ok_parts:
                     messages.success(
@@ -174,12 +183,14 @@ def start_crawl_view(request, website_id):
             if summary.status == 'completed' and run_auto and summary.pages_crawled > 0:
                 try:
                     calculate_and_save_pagerank(run_obj, damping=0.85)
-                except Exception:
+                except Exception as exc:
                     logger.exception("Background Auto PageRank failed for Crawl #%s", run_id)
+                    _append_crawl_error(run_obj, f"PageRank failed: {exc}")
                 try:
                     analyze_and_save_text_mining(run_obj, top_k_per_page=15)
-                except Exception:
+                except Exception as exc:
                     logger.exception("Background Auto Text Mining failed for Crawl #%s", run_id)
+                    _append_crawl_error(run_obj, f"Text Mining failed: {exc}")
         except Exception as exc:
             logger.exception("Background crawl worker failed for Crawl #%s", run_id)
             CrawlRun.objects.filter(pk=run_id).update(
