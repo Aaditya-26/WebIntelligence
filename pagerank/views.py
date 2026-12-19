@@ -385,12 +385,13 @@ def export_adjacency_csv_view(request, crawl_run_id):
 def pagerank_neighbors_view(request, crawl_run_id, page_id):
     """Return all unique outgoing internal neighbors for a single page as JSON."""
     crawl_run = get_object_or_404(CrawlRun, pk=crawl_run_id)
+    page = get_object_or_404(WebPage, pk=page_id, crawl_run=crawl_run)
     neighbors = []
     seen = set()
     for tgt_id, tgt_title, tgt_url in (
         PageLink.objects.filter(
             crawl_run=crawl_run,
-            source_page_id=page_id,
+            source_page=page,
             is_internal=True,
             target_page__isnull=False,
         )

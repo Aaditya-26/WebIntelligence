@@ -100,3 +100,9 @@ class DemoPageRankIntegrationTests(TestCase):
         nb_resp = self.client.get(reverse('pagerank:neighbors_json', args=[self.crawl_run.id, first_page_id]))
         self.assertEqual(nb_resp.status_code, 200)
         self.assertIn('neighbors', nb_resp.json())
+
+        other_run = CrawlRun.objects.create(website=self.crawl_run.website, status='completed', max_pages=5, max_depth=1)
+        wrong_run_resp = self.client.get(reverse('pagerank:neighbors_json', args=[other_run.id, first_page_id]))
+        self.assertEqual(wrong_run_resp.status_code, 404)
+        missing_page_resp = self.client.get(reverse('pagerank:neighbors_json', args=[self.crawl_run.id, 999999]))
+        self.assertEqual(missing_page_resp.status_code, 404)
