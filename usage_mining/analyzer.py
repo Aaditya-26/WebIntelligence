@@ -54,12 +54,12 @@ def analyze_usage(crawl_run: CrawlRun, source_filter: str = 'all') -> UsageRepor
 
     synthetic_sessions_count = sessions_qs.filter(is_synthetic=True).count()
     real_sessions_count = total_sessions - synthetic_sessions_count
-    unique_visitors = sessions_qs.values('visitor_pseudonym').distinct().count()
+    unique_visitors = sessions_qs.order_by().values('visitor_pseudonym').distinct().count()
     avg_pages_per_session = round(total_visits / total_sessions, 2)
-    bounce_count = events_qs.values('session_id').annotate(c=Count('id')).filter(c=1).count()
+    bounce_count = events_qs.order_by().values('session_id').annotate(c=Count('id')).filter(c=1).count()
     bounce_rate = round((bounce_count / total_sessions) * 100.0, 1) if total_sessions else 0.0
 
-    avg_dur = sessions_qs.annotate(
+    avg_dur = sessions_qs.order_by().annotate(
         dur=ExpressionWrapper(F('end_time') - F('start_time'), output_field=DurationField())
     ).aggregate(avg=Avg('dur'))['avg']
     if avg_dur is not None:
@@ -75,7 +75,8 @@ def analyze_usage(crawl_run: CrawlRun, source_filter: str = 'all') -> UsageRepor
     }
 
     top_pages_rows = list(
-        events_qs.values('page_url')
+        events_qs.order_by()
+        .values('page_url')
         .annotate(visits=Count('id'), unique_sessions=Count('session_id', distinct=True))
         .order_by('-visits', '-unique_sessions')[:25]
     )

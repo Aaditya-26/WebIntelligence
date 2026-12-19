@@ -139,3 +139,4 @@ class UsageMiningIntegrationTests(TestCase):
         self.assertTrue(report.is_capped)
         self.assertGreater(report.total_visits, 3)
         self.assertGreaterEqual(report.total_sessions, 10)
+        self.assertLessEqual(report.bounce_rate, 100.0)
