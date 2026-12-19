@@ -1,5 +1,4 @@
 from datetime import datetime, timedelta, timezone as dt_timezone
-import json
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile

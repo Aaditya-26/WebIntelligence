@@ -546,8 +546,10 @@ class DemoCrawlIntegrationTests(TestCase):
     def test_pagelink_crawl_run_autofill_and_backfill_function(self):
         from django.apps import apps
         from django.db import connection
-        from pages.migrations import __name__ as _pkg  # noqa: F401
         import importlib
+
+        if connection.vendor != 'mysql':
+            self.skipTest('MySQL-only backfill function test')
 
         mig = importlib.import_module('pages.migrations.0002_pagelink_crawl_run')
         crawl_run = CrawlRun.objects.create(website=self.demo_site, max_pages=10, max_depth=1)
@@ -710,9 +712,8 @@ class CrawlConcurrencyTransactionTests(TransactionTestCase):
              patch('websites.views.threading.Thread', side_effect=capture_thread):
             self.client.post(reverse('websites:start_crawl', args=[site1.id]), {'max_pages': '5', 'max_depth': '1'})
             self.client.post(reverse('websites:start_crawl', args=[site2.id]), {'max_pages': '5', 'max_depth': '1'})
-
-        for t in threads:
-            t.join(timeout=5)
+            for t in threads:
+                t.join(timeout=5)
         self.assertEqual(max_active, 1)
 
     def test_f3_robots_503_zero_pages_marks_failed_and_analytics_errors_persisted(self):
