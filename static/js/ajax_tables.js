@@ -1,14 +1,7 @@
 (function () {
-    document.addEventListener('click', function (event) {
-        const link = event.target.closest('a.wi-ajax-link');
-        if (!link) return;
-        const container = link.closest('[data-ajax-table]');
-        if (!container) return;
-
-        event.preventDefault();
+    function loadAjaxTable(container, targetUrl) {
         const tableId = container.getAttribute('data-ajax-table');
-        const targetUrl = link.getAttribute('href');
-        if (!targetUrl) return;
+        if (!tableId || !targetUrl) return;
 
         container.style.opacity = '0.55';
         container.style.pointerEvents = 'none';
@@ -41,5 +34,29 @@
                 container.style.opacity = '';
                 container.style.pointerEvents = '';
             });
+    }
+
+    document.addEventListener('click', function (event) {
+        const link = event.target.closest('a.wi-ajax-link');
+        if (!link) return;
+        const container = link.closest('[data-ajax-table]');
+        if (!container) return;
+
+        event.preventDefault();
+        loadAjaxTable(container, link.getAttribute('href'));
+    });
+
+    document.addEventListener('submit', function (event) {
+        const form = event.target;
+        if (!form || !form.matches || !form.matches('form')) return;
+        if ((form.getAttribute('method') || 'get').toLowerCase() !== 'get') return;
+        const container = form.closest('[data-ajax-table]');
+        if (!container) return;
+
+        event.preventDefault();
+        const url = new URL(form.getAttribute('action') || window.location.pathname, window.location.origin);
+        const params = new URLSearchParams(new FormData(form));
+        url.search = params.toString();
+        loadAjaxTable(container, url.pathname + url.search);
     });
 })();
