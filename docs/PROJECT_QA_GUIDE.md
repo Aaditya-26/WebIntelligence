@@ -139,11 +139,11 @@ Think of **`▶ Run All Analytics`** as a **"Calculate Everything" button**. Cra
 - **Spearman `r` (`-1.0` to `+1.0`):** Checks *"Do pages with more links also get more clicks?"* For example, `r = 0.625 (Strong)` means well-linked pages are also getting the most visitor traffic (marked *simulated traffic* when synthetic).
 
 ### Q21. What is "Cross-Module Relational Page Intelligence"?
-It joins **all 4 core tables** (`web_pages + pagerank_results + usage_events + text_mining_results`) in SQL with **AJAX search** (updates just the table without reloading the whole page) and DB-level pagination (`Rows: 10 | 30 | 50 | All`), showing each page's Depth, In-Degree, PageRank, Visits, and Top 4 Keywords in one row.
+It joins **all 4 core tables** (`web_pages + pagerank_results + usage_events + text_mining_results`) in SQL with **AJAX search** (updates just the table without reloading the whole page) and DB-level pagination (`Rows: 10 | 30 | 50 | All`), showing each page's Depth, In-Degree, PageRank, Visits, and Top 4 Keywords in one row. Hovering the **`PageRank`** heading shows the formula (`PR(u) = (1-d)/N + d · Σ(PR(v)/L(v))`), hovering any PageRank value shows its incoming-link summary, and **See step-by-step iterations →** jumps directly to `#worked-iterations` on the PageRank page.
 
 ### Q21B. What is "ADBMS SQL Relational Reports"?
 Shows live MySQL aggregation reports (each with a **`</> View SQL`** toggle for viva/demos):
-1. **Depth & Authority (`GROUP BY + AVG`):** Groups pages by `BFS Depth` and shows `Total Pages`, `Avg PageRank` with exact math (`SUM(PR) ÷ pages`, e.g., `0.023307 ÷ 1` at Depth 0 and `0.976693 ÷ 99 = 0.009866` at Depth 1), and `Total Visits`.
+1. **Depth & Authority (`GROUP BY + AVG`):** Groups pages by `BFS Depth` and shows `Total Pages`, `Avg PageRank` with exact math (`SUM(PR) ÷ pages` shown both below the value and on hover — e.g., on MIT OCW: `0.283471 ÷ 1` at Depth 0 and `0.716529 ÷ 49 = 0.014623` at Depth 1; notice `0.283471 + 0.716529 = 1.000000`), and `Total Visits`. Hovering **`Avg PageRank`** shows `SUM(pagerank_score) / total_pages`.
 2. **Most-Linked Pages (`INNER JOIN`):** Ranks target pages by incoming internal links (`IN-LINKS`).
 3. **Most-Visited Pages (`ORDER BY`):** Ranks crawled URLs by total visitor hits (`ORDER BY visits DESC`).
 

@@ -322,3 +322,45 @@ code,
     justify-content: center;
     flex-shrink: 0;
 }
+
+/* Instant hover calculation / formula popover */
+@media (min-width: 992px) {
+    .wi-card .table-responsive {
+        overflow: visible;
+    }
+}
+
+.wi-calc-hover {
+    position: relative;
+    display: inline-block;
+    cursor: help;
+}
+
+.wi-calc-hover:hover::after {
+    content: attr(data-calc);
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 8px);
+    transform: translateX(-50%);
+    background: #0f172a;
+    color: #f8fafc;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.35;
+    white-space: normal;
+    width: max-content;
+    max-width: 300px;
+    padding: 0.45rem 0.65rem;
+    border-radius: 8px;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.22);
+    z-index: 1060;
+    pointer-events: none;
+    text-transform: none;
+    letter-spacing: normal;
+}
+
+.wi-calc-hover[data-calc-pos="down"]:hover::after {
+    bottom: auto;
+    top: calc(100% + 8px);
+}

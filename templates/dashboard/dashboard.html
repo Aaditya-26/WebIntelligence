@@ -295,6 +295,10 @@
             <button type="submit" class="btn btn-outline-secondary">Go</button>
         </form>
     </div>
+    <div class="px-3 py-2 border-bottom bg-light small text-muted d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span><strong>PageRank Formula:</strong> <code>PR(u) = (1 - d) / N + d &middot; &Sigma;(PR(v) / L(v))</code> (iterative across all N pages)</span>
+        <a href="{% url 'pagerank:detail' crawl_run.id %}#worked-iterations" class="text-decoration-none">See step-by-step iterations &rarr;</a>
+    </div>
     {% include "includes/pagination.html" with page_obj=page_matrix position="top" %}
     <div class="table-responsive">
         <table class="table wi-table align-middle mb-0" id="matrixTable">
@@ -303,7 +307,9 @@
                     <th style="width: 40%;">Page Title</th>
                     <th style="width: 7%;" class="text-nowrap">Depth</th>
                     <th style="width: 9%;" class="text-nowrap">In-Degree</th>
-                    <th style="width: 10%;" class="text-nowrap">PageRank</th>
+                    <th style="width: 10%;" class="text-nowrap">
+                        <span class="wi-calc-hover" data-calc-pos="down" style="text-decoration: underline dotted;" data-calc="Formula: PR(u) = (1 - d) / N + d * SUM(PR(v) / L(v))  |  d = 0.85, N = {{ kpis.pages_crawled }} pages">PageRank</span>
+                    </th>
                     <th style="width: 7%;" class="text-nowrap">Visits</th>
                     <th style="width: 27%;">Top TF-IDF Keywords</th>
                 </tr>
@@ -324,7 +330,7 @@
                     <td class="font-mono small">{{ row.in_degree }}</td>
                     <td>
                         {% if row.pagerank_score is not None %}
-                            <code class="text-primary">{{ row.pagerank_score }}</code>
+                            <code class="text-primary wi-calc-hover" data-calc="PR = {{ row.pagerank_score }} (from {{ row.in_degree }} incoming links across {{ kpis.pages_crawled }} pages, d = 0.85)">{{ row.pagerank_score }}</code>
                         {% else %}
                             <span class="text-muted small">-</span>
                         {% endif %}
@@ -395,7 +401,9 @@ WHERE wp.crawl_run_id = %s GROUP BY wp.crawl_depth ORDER BY wp.crawl_depth ASC;<
                         <tr>
                             <th>BFS Depth</th>
                             <th>Total Pages</th>
-                            <th>Avg PageRank</th>
+                            <th>
+                                <span class="wi-calc-hover" data-calc-pos="down" style="text-decoration: underline dotted;" data-calc="Formula: Avg PageRank = SUM(pagerank_score) / total_pages">Avg PageRank</span>
+                            </th>
                             <th>Total Visits</th>
                         </tr>
                     </thead>
@@ -405,7 +413,7 @@ WHERE wp.crawl_run_id = %s GROUP BY wp.crawl_depth ORDER BY wp.crawl_depth ASC;<
                             <td><span class="badge bg-secondary-subtle text-secondary">Depth {{ row.crawl_depth }}</span></td>
                             <td class="font-mono small"><strong>{{ row.total_pages }}</strong></td>
                             <td>
-                                <code class="text-primary">{{ row.avg_pagerank }}</code>
+                                <code class="text-primary wi-calc-hover" data-calc="Calculation: {{ row.sum_pagerank }} / {{ row.total_pages }} = {{ row.avg_pagerank }}">{{ row.avg_pagerank }}</code>
                                 <div class="small text-muted font-mono">{{ row.sum_pagerank }} &divide; {{ row.total_pages }}</div>
                             </td>
                             <td><span class="badge bg-info-subtle text-info-emphasis">{{ row.total_visits }}</span></td>
