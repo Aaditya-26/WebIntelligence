@@ -148,7 +148,7 @@
                 </div>
                 <span class="wi-icon-badge wi-icon-amber"><i class="bi bi-mouse2"></i></span>
             </div>
-            <div class="small text-muted mt-1">Bounce: {{ usage_report.bounce_rate|default:0 }}% (1-page)</div>
+            <div class="small text-muted mt-1">Bounce: {{ usage_report.bounce_rate|default:0 }}% ({{ usage_report.bounce_count|default:0 }} of {{ usage_report.total_sessions|default:0 }} · 1-page)</div>
             <a href="{% url 'usage_mining:detail' crawl_run.id %}" class="small text-decoration-none d-inline-block mt-1">
                 Session Paths <i class="bi bi-arrow-right-short"></i>
             </a>

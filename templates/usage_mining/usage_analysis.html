@@ -288,7 +288,7 @@
                 </div>
                 <span class="wi-icon-badge wi-icon-rose"><i class="bi bi-box-arrow-left"></i></span>
             </div>
-            <div class="small text-muted mt-1">Single-page sessions</div>
+            <div class="small text-muted mt-1">{{ report.bounce_count }} of {{ report.total_sessions }} (1-page)</div>
             <a href="{% url 'dashboard:detail' crawl_run.id %}" class="small text-decoration-none d-inline-block mt-1">
                 Dashboard <i class="bi bi-arrow-right-short"></i>
             </a>

@@ -23,6 +23,7 @@ class UsageReport:
     avg_pages_per_session: float = 0.0
     avg_duration_seconds: float = 0.0
     bounce_rate: float = 0.0
+    bounce_count: int = 0
     is_capped: bool = False
     top_pages: list[dict] = field(default_factory=list)
     entry_pages: list[dict] = field(default_factory=list)
@@ -113,6 +114,7 @@ def analyze_usage(crawl_run: CrawlRun, source_filter: str = 'all') -> UsageRepor
             avg_pages_per_session=avg_pages_per_session,
             avg_duration_seconds=avg_duration_seconds,
             bounce_rate=bounce_rate,
+            bounce_count=bounce_count,
             is_capped=is_capped,
             top_pages=top_pages,
         )
@@ -204,6 +206,7 @@ def analyze_usage(crawl_run: CrawlRun, source_filter: str = 'all') -> UsageRepor
         avg_pages_per_session=avg_pages_per_session,
         avg_duration_seconds=avg_duration_seconds,
         bounce_rate=bounce_rate,
+        bounce_count=bounce_count,
         is_capped=is_capped,
         top_pages=top_pages,
         entry_pages=entry_pages,
