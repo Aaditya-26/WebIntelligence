@@ -73,6 +73,7 @@ def get_adbms_sql_reports(crawl_run: CrawlRun | None = None) -> dict:
                 SELECT
                     wp.crawl_depth,
                     COUNT(*) AS total_pages,
+                    COALESCE(ROUND(SUM(pr.pagerank_score), 6), 0) AS sum_pagerank,
                     COALESCE(ROUND(AVG(pr.pagerank_score), 6), 0) AS avg_pagerank,
                     COALESCE(SUM(uv.visits), 0) AS total_visits
                 FROM web_pages wp

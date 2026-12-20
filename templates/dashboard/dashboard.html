@@ -377,13 +377,13 @@
     <div class="tab-content" id="sqlReportsTabContent">
         <div class="tab-pane fade show active" id="tab-depth" role="tabpanel">
             <div class="d-flex flex-wrap justify-content-between align-items-center px-3 py-2 border-bottom bg-white gap-2">
-                <span class="small text-muted">Aggregates pages, average PageRank, and total visits by BFS crawl depth.</span>
+                <span class="small text-muted">Aggregates pages, average PageRank (<code>SUM(PR) &divide; pages</code>), and total visits by BFS depth. <a href="{% url 'pagerank:detail' crawl_run.id %}#worked-iterations" class="text-decoration-none">See PageRank formula &amp; iterations &rarr;</a></span>
                 <button class="btn btn-sm btn-outline-secondary wi-sql-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#sqlDepthCode" aria-expanded="false">
                     <i class="bi bi-code-slash me-1"></i><span>View SQL</span>
                 </button>
             </div>
             <div class="collapse border-bottom px-3 py-2" id="sqlDepthCode" style="background-color: #f8fafc; border-left: 3px solid #4f46e5;">
-                <pre class="mb-0 small font-mono text-dark" style="white-space: pre-wrap; word-break: break-word;">SELECT wp.crawl_depth, COUNT(*) AS total_pages, COALESCE(ROUND(AVG(pr.pagerank_score), 6), 0) AS avg_pagerank, COALESCE(SUM(uv.visits), 0) AS total_visits
+                <pre class="mb-0 small font-mono text-dark" style="white-space: pre-wrap; word-break: break-word;">SELECT wp.crawl_depth, COUNT(*) AS total_pages, COALESCE(ROUND(SUM(pr.pagerank_score), 6), 0) AS sum_pagerank, COALESCE(ROUND(AVG(pr.pagerank_score), 6), 0) AS avg_pagerank, COALESCE(SUM(uv.visits), 0) AS total_visits
 FROM web_pages wp
 LEFT JOIN pagerank_results pr ON pr.page_id = wp.id AND pr.crawl_run_id = wp.crawl_run_id
 LEFT JOIN (SELECT ue.page_id, COUNT(*) AS visits FROM usage_events ue INNER JOIN usage_sessions us ON ue.session_id = us.id WHERE us.crawl_run_id = %s GROUP BY ue.page_id) uv ON uv.page_id = wp.id
@@ -404,7 +404,10 @@ WHERE wp.crawl_run_id = %s GROUP BY wp.crawl_depth ORDER BY wp.crawl_depth ASC;<
                         <tr>
                             <td><span class="badge bg-secondary-subtle text-secondary">Depth {{ row.crawl_depth }}</span></td>
                             <td class="font-mono small"><strong>{{ row.total_pages }}</strong></td>
-                            <td><code class="text-primary">{{ row.avg_pagerank }}</code></td>
+                            <td>
+                                <code class="text-primary">{{ row.avg_pagerank }}</code>
+                                <div class="small text-muted font-mono">{{ row.sum_pagerank }} &divide; {{ row.total_pages }}</div>
+                            </td>
                             <td><span class="badge bg-info-subtle text-info-emphasis">{{ row.total_visits }}</span></td>
                         </tr>
                         {% empty %}
