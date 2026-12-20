@@ -84,13 +84,13 @@
                         <div class="col-6">
                             <div class="input-group input-group-sm">
                                 <span class="input-group-text">Visitors</span>
-                                <input type="number" name="num_visitors" value="25" min="5" max="200" class="form-control">
+                                <input type="number" name="num_visitors" value="{{ num_visitors|default:25 }}" min="5" max="200" class="form-control">
                             </div>
                         </div>
                         <div class="col-6">
                             <div class="input-group input-group-sm">
                                 <span class="input-group-text">Timeout(m)</span>
-                                <input type="number" name="timeout_minutes" value="30" min="5" max="120" class="form-control">
+                                <input type="number" name="timeout_minutes" value="{{ timeout_minutes|default:30 }}" min="5" max="120" class="form-control">
                             </div>
                         </div>
                     </div>

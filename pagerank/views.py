@@ -199,6 +199,24 @@ def pagerank_detail_view(request, crawl_run_id):
             .values_list('source_page_id', 'target_page_id')
         )
 
+    def _iter_calc_str(target, node_list, out_map, prev_scores, d_val):
+        n_count = len(node_list)
+        base = round((1.0 - d_val) / n_count, 4)
+        terms = [
+            f"{prev_scores[v]:.4g}/{len(out_map[v])}"
+            for v in node_list
+            if target in out_map[v]
+        ]
+        dangling = sum(prev_scores[v] for v in node_list if not out_map[v])
+        if dangling > 0:
+            terms.append(f"dangling({dangling:.4g}/{n_count})")
+        sum_expr = ' + '.join(terms) if terms else '0'
+        res = (1.0 - d_val) / n_count + d_val * (
+            sum(prev_scores[v] / len(out_map[v]) for v in node_list if target in out_map[v])
+            + dangling / n_count
+        )
+        return f"{base} + {d_val:.2f} * ({sum_expr}) = {round(res, 6)}"
+
     worked_example = None
     if len(sub_nodes) >= 2:
         sub_n = len(sub_nodes)
@@ -223,6 +241,8 @@ def pagerank_detail_view(request, crawl_run_id):
                     'iter0': round(pr_iter[0][u], 6),
                     'iter1': round(pr_iter[1][u], 6),
                     'iter2': round(pr_iter[2][u], 6),
+                    'iter1_calc': _iter_calc_str(u, sub_nodes, sub_out, pr_iter[0], d),
+                    'iter2_calc': _iter_calc_str(u, sub_nodes, sub_out, pr_iter[1], d),
                 }
                 for u in sub_nodes
             ],
@@ -244,39 +264,63 @@ def pagerank_detail_view(request, crawl_run_id):
         {
             'node': n,
             'targets': ', '.join(fixed_out[n]),
+            'out_count': len(fixed_out[n]),
             'iter0': round(fixed_iters[0][n], 6),
             'iter1': round(fixed_iters[1][n], 6),
             'iter2': round(fixed_iters[2][n], 6),
+            'iter1_calc': _iter_calc_str(n, fixed_nodes, fixed_out, fixed_iters[0], fixed_d),
+            'iter2_calc': _iter_calc_str(n, fixed_nodes, fixed_out, fixed_iters[1], fixed_d),
         }
         for n in fixed_nodes
     ]
 
-    top20_ids = [r.page_id for r in top_results[:20]]
+    graph_n_raw = (request.GET.get('graph_n') or '20').strip().lower()
+    if graph_n_raw not in ('5', '10', '20', 'all'):
+        graph_n_raw = '20'
+    graph_limit = 100 if graph_n_raw == 'all' else int(graph_n_raw)
+
+    if graph_limit <= 20:
+        graph_results = top_results[:graph_limit]
+        graph_label_map = top_label_map
+    else:
+        graph_results = list(
+            PageRankResult.objects.filter(crawl_run=crawl_run)
+            .select_related('page')
+            .only(
+                'id', 'page_id', 'pagerank_score', 'in_degree',
+                'page__id', 'page__title', 'page__canonical_url',
+            )
+            .order_by('-pagerank_score', '-in_degree', 'page_id')[:graph_limit]
+        )
+        graph_label_map = build_page_label_map([r.page for r in graph_results])
+
+    graph_ids = [r.page_id for r in graph_results]
     link_graph_nodes = [
         {
             'id': r.page_id,
             'label': (
                 extract_url_path(r.page.canonical_url)
-                if (r.page.title or '') and (top_label_map.get(r.page_id) or '').startswith((r.page.title or '').strip()) and top_label_map.get(r.page_id) != (r.page.title or '').strip()
-                else (top_label_map.get(r.page_id) or r.page.canonical_url)
+                if (r.page.title or '') and (graph_label_map.get(r.page_id) or '').startswith((r.page.title or '').strip()) and graph_label_map.get(r.page_id) != (r.page.title or '').strip()
+                else (graph_label_map.get(r.page_id) or r.page.canonical_url)
             )[:24],
             'score': round(float(r.pagerank_score), 4),
             'in_degree': r.in_degree,
         }
-        for r in top_results[:20]
+        for r in graph_results
     ]
+    edge_cap = 250 if graph_n_raw == 'all' else 80
     link_graph_edges = []
-    if top20_ids:
+    if graph_ids:
         for u, v in (
             PageLink.objects.filter(
                 crawl_run=crawl_run,
-                source_page_id__in=top20_ids,
-                target_page_id__in=top20_ids,
+                source_page_id__in=graph_ids,
+                target_page_id__in=graph_ids,
                 is_internal=True,
             )
             .exclude(target_page_id=F('source_page_id'))
             .values_list('source_page_id', 'target_page_id')
-            .distinct()[:80]
+            .distinct()[:edge_cap]
         ):
             link_graph_edges.append({'from': u, 'to': v})
 
@@ -295,6 +339,7 @@ def pagerank_detail_view(request, crawl_run_id):
             'worked_example': worked_example,
             'fixed_worked_example': fixed_worked_example,
             'link_graph_data': {'nodes': link_graph_nodes, 'edges': link_graph_edges},
+            'graph_n': graph_n_raw,
             'pagerank_chart_data': {
                 'labels': chart_labels,
                 'scores': chart_pr,

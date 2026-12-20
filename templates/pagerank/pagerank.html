@@ -27,7 +27,7 @@
         <form method="post" action="{% url 'pagerank:run' crawl_run.id %}" class="d-flex align-items-center gap-2" data-loading>
             {% csrf_token %}
             <div class="input-group input-group-sm" style="width: 148px;">
-                <span class="input-group-text">Damping</span>
+                <span class="input-group-text wi-calc-hover" data-calc-pos="down" data-calc="Damping (d = {{ damping }}): fraction of score passed through links; remaining (1 - d) is split across all pages as a random-jump base">Damping</span>
                 <input type="number" name="damping" value="{{ damping }}" min="0.10" max="0.99" step="0.05" class="form-control">
             </div>
             <button type="submit" class="btn btn-wi-primary btn-sm" data-loading-text="Calculating...">
@@ -83,11 +83,15 @@
             <div class="d-flex justify-content-between align-items-start">
                 <div>
                     <div class="wi-kpi-label">Top PageRank</div>
-                    <div class="wi-kpi-value text-primary">{% if top_result %}{{ top_result.pagerank_score|floatformat:4 }}{% else %}-{% endif %}</div>
+                    <div class="wi-kpi-value text-primary">
+                        {% if top_result %}
+                            <span class="wi-calc-hover" data-calc-pos="down" data-calc="PR = {{ top_result.pagerank_score }} (from {{ top_result.in_degree }} incoming links across {{ total_nodes }} pages, d = {{ damping }})">{{ top_result.pagerank_score|floatformat:4 }}</span>
+                        {% else %}-{% endif %}
+                    </div>
                 </div>
                 <span class="wi-icon-badge wi-icon-emerald"><i class="bi bi-trophy"></i></span>
             </div>
-            <div class="small text-muted text-truncate mt-1" title="{{ top_result.page.title|default:'-' }}">
+            <div class="small text-muted mt-1">
                 {% if top_result %}{{ top_result.page.title|default:top_result.page.canonical_url }}{% else %}Not computed{% endif %}
             </div>
             <a href="{% url 'pagerank:export_csv' crawl_run.id %}" class="small text-decoration-none d-inline-block mt-1">
@@ -104,7 +108,7 @@
                 </div>
                 <span class="wi-icon-badge wi-icon-amber"><i class="bi bi-box-arrow-in-down"></i></span>
             </div>
-            <div class="small text-muted text-truncate mt-1" title="{{ top_indegree.page.title|default:'-' }}">
+            <div class="small text-muted mt-1">
                 {% if top_indegree %}{{ top_indegree.page.title|default:top_indegree.page.canonical_url }}{% else %}Not computed{% endif %}
             </div>
             <a href="{% url 'dashboard:detail' crawl_run.id %}" class="small text-decoration-none d-inline-block mt-1">
@@ -168,7 +172,9 @@
                     <th class="text-center" style="width: 9%;">PR Rank</th>
                     <th class="text-center" style="width: 13%;">In-Degree Rank</th>
                     <th class="text-start" style="width: 44%;">Page Title &amp; URL</th>
-                    <th class="text-center" style="width: 14%;">PageRank Score</th>
+                    <th class="text-center" style="width: 14%;">
+                        <span class="wi-calc-hover" data-calc-pos="down" style="text-decoration: underline dotted;" data-calc="Formula: PR(u) = (1 - d) / N + d * SUM(PR(v) / L(v))  |  d = {{ damping }}, N = {{ total_nodes }} pages">PageRank Score</span>
+                    </th>
                     <th class="text-center" style="width: 10%;">In-Degree</th>
                     <th class="text-center" style="width: 10%;">Out-Degree</th>
                 </tr>
@@ -193,7 +199,9 @@
                             {{ row.obj.page.canonical_url }}
                         </a>
                     </td>
-                    <td class="text-center"><code class="text-primary">{{ row.obj.pagerank_score }}</code></td>
+                    <td class="text-center">
+                        <code class="text-primary wi-calc-hover" data-calc="PR = {{ row.obj.pagerank_score }} (from {{ row.obj.in_degree }} in-links, {{ row.obj.out_degree }} out-links, d = {{ damping }})">{{ row.obj.pagerank_score }}</code>
+                    </td>
                     <td class="text-center font-mono small">{{ row.obj.in_degree }}</td>
                     <td class="text-center font-mono small">{{ row.obj.out_degree }}</td>
                 </tr>
@@ -205,10 +213,18 @@
 </div>
 
 {% if link_graph_data.nodes %}
-<div class="wi-card mb-4">
+<div class="wi-card mb-4" id="linkGraphCard">
     <div class="wi-card-header flex-wrap gap-2">
-        <span><i class="bi bi-diagram-3 text-primary me-2"></i>Top-{{ link_graph_data.nodes|length }} Directed Link Graph</span>
-        <span class="small text-muted">Node size reflects PageRank score · Arrows show link direction</span>
+        <span><i class="bi bi-diagram-3 text-primary me-2"></i><span id="linkGraphTitle">{% if graph_n == 'all' %}All ({{ link_graph_data.nodes|length }}){% else %}Top-{{ link_graph_data.nodes|length }}{% endif %} Directed Link Graph</span></span>
+        <div class="d-flex align-items-center flex-wrap gap-2">
+            <span class="small text-muted">Node size = PageRank &middot; Arrows = link direction</span>
+            <div class="btn-group btn-group-sm" id="linkGraphLimitGroup" role="group" aria-label="Graph nodes">
+                <a href="?graph_n=5#linkGraphCard" data-graph-n="5" class="btn {% if graph_n == '5' %}btn-primary{% else %}btn-outline-secondary{% endif %}">5</a>
+                <a href="?graph_n=10#linkGraphCard" data-graph-n="10" class="btn {% if graph_n == '10' %}btn-primary{% else %}btn-outline-secondary{% endif %}">10</a>
+                <a href="?graph_n=20#linkGraphCard" data-graph-n="20" class="btn {% if graph_n == '20' or not graph_n %}btn-primary{% else %}btn-outline-secondary{% endif %}">20</a>
+                <a href="?graph_n=all#linkGraphCard" data-graph-n="all" class="btn {% if graph_n == 'all' %}btn-primary{% else %}btn-outline-secondary{% endif %}">All</a>
+            </div>
+        </div>
     </div>
     <div class="p-3 text-center">
         <canvas id="linkGraphCanvas" height="340" style="width: 100%; max-width: 960px;"></canvas>
@@ -244,20 +260,20 @@
                     <thead>
                         <tr>
                             <th class="text-start" style="width: 40%;">Subgraph Node</th>
-                            <th class="text-center">Out-Links L(v)</th>
-                            <th class="text-center">Iteration 0 (1/N)</th>
-                            <th class="text-center">Iteration 1</th>
-                            <th class="text-center">Iteration 2</th>
+                            <th class="text-center"><span class="wi-calc-hover" data-calc-pos="down" style="text-decoration: underline dotted;" data-calc="L(v) = number of outgoing links from this page inside the subgraph (splits its PageRank vote by L(v))">Out-Links L(v)</span></th>
+                            <th class="text-center"><span class="wi-calc-hover" data-calc-pos="down" style="text-decoration: underline dotted;" data-calc="Initial equal score: 1 / N = 1 / {{ worked_example.n }}">Iteration 0 (1/N)</span></th>
+                            <th class="text-center"><span class="wi-calc-hover" data-calc-pos="down" style="text-decoration: underline dotted;" data-calc="PR_1(u) = (1-d)/N + d * SUM(PR_0(v) / L(v))">Iteration 1</span></th>
+                            <th class="text-center"><span class="wi-calc-hover" data-calc-pos="down" style="text-decoration: underline dotted;" data-calc="PR_2(u) = (1-d)/N + d * SUM(PR_1(v) / L(v))">Iteration 2</span></th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for w in worked_example.rows %}
                         <tr>
                             <td class="text-start small fw-semibold">{{ w.label }}</td>
-                            <td class="text-center font-mono small">{{ w.out_count }}</td>
-                            <td class="text-center font-mono small">{{ w.iter0 }}</td>
-                            <td class="text-center font-mono small text-primary">{{ w.iter1 }}</td>
-                            <td class="text-center font-mono small fw-semibold text-success">{{ w.iter2 }}</td>
+                            <td class="text-center font-mono small"><span class="wi-calc-hover" data-calc="Links to {{ w.out_count }} subgraph page(s); each receives PR / {{ w.out_count|default:1 }}">{{ w.out_count }}</span></td>
+                            <td class="text-center font-mono small"><span class="wi-calc-hover" data-calc="1 / {{ worked_example.n }} = {{ w.iter0 }}">{{ w.iter0 }}</span></td>
+                            <td class="text-center font-mono small text-primary"><span class="wi-calc-hover" data-calc="{{ w.iter1_calc }}">{{ w.iter1 }}</span></td>
+                            <td class="text-center font-mono small fw-semibold text-success"><span class="wi-calc-hover" data-calc="{{ w.iter2_calc }}">{{ w.iter2 }}</span></td>
                         </tr>
                         {% endfor %}
                     </tbody>
@@ -274,10 +290,10 @@
                     <thead>
                         <tr>
                             <th class="text-start" style="width: 34%;">Sample Page (Node)</th>
-                            <th class="text-center">Outgoing Links</th>
-                            <th class="text-center">Iteration 0</th>
-                            <th class="text-center">Iteration 1</th>
-                            <th class="text-center">Iteration 2</th>
+                            <th class="text-center"><span class="wi-calc-hover" data-calc-pos="down" style="text-decoration: underline dotted;" data-calc="L(v) = outgoing targets; each receives PR(v) / L(v)">Outgoing Links</span></th>
+                            <th class="text-center"><span class="wi-calc-hover" data-calc-pos="down" style="text-decoration: underline dotted;" data-calc="Initial equal score: 1 / 4 = 0.25">Iteration 0</span></th>
+                            <th class="text-center"><span class="wi-calc-hover" data-calc-pos="down" style="text-decoration: underline dotted;" data-calc="PR_1(u) = 0.0375 + 0.85 * SUM(PR_0(v) / L(v))">Iteration 1</span></th>
+                            <th class="text-center"><span class="wi-calc-hover" data-calc-pos="down" style="text-decoration: underline dotted;" data-calc="PR_2(u) = 0.0375 + 0.85 * SUM(PR_1(v) / L(v))">Iteration 2</span></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -289,10 +305,10 @@
                                     {% if f.node == 'A' %}(receives rank from C){% elif f.node == 'B' %}(receives 1/2 of A){% elif f.node == 'C' %}(hub: receives from A, B, D){% else %}(no incoming links; base 0.0375){% endif %}
                                 </span>
                             </td>
-                            <td class="text-center font-mono small">{{ f.targets }}</td>
-                            <td class="text-center font-mono small">{{ f.iter0 }}</td>
-                            <td class="text-center font-mono small text-primary">{{ f.iter1 }}</td>
-                            <td class="text-center font-mono small fw-semibold text-success">{{ f.iter2 }}</td>
+                            <td class="text-center font-mono small"><span class="wi-calc-hover" data-calc="L({{ f.node }}) = {{ f.out_count }} ({{ f.targets }}); passes PR/{{ f.out_count }} each">{{ f.targets }}</span></td>
+                            <td class="text-center font-mono small"><span class="wi-calc-hover" data-calc="1 / 4 = 0.25">{{ f.iter0 }}</span></td>
+                            <td class="text-center font-mono small text-primary"><span class="wi-calc-hover" data-calc="{{ f.iter1_calc }}">{{ f.iter1 }}</span></td>
+                            <td class="text-center font-mono small fw-semibold text-success"><span class="wi-calc-hover" data-calc="{{ f.iter2_calc }}">{{ f.iter2 }}</span></td>
                         </tr>
                         {% endfor %}
                     </tbody>
@@ -325,7 +341,7 @@
             <tbody>
                 {% for item in adjacency_list %}
                 <tr>
-                    <td class="text-start small fw-semibold">{{ item.title|truncatechars:45 }}</td>
+                    <td class="text-start small fw-semibold">{{ item.title }}</td>
                     <td class="text-center small text-nowrap font-mono">{{ item.in_degree }} in / {{ item.out_degree }} out</td>
                     <td class="text-start small wi-neighbors-cell">
                         {% for nb in item.neighbors %}
@@ -476,96 +492,139 @@ WICharts.bindSwitcher('prChartSwitcher', function (mode) {
 });
 
 (function () {
-    const canvas = document.getElementById('linkGraphCanvas');
-    const dataEl = document.getElementById('link-graph-data');
-    if (!canvas || !dataEl) return;
-    const graphData = JSON.parse(dataEl.textContent);
-    const nodes = graphData.nodes || [];
-    const edges = graphData.edges || [];
-    if (!nodes.length) return;
+    function drawLinkGraph() {
+        const canvas = document.getElementById('linkGraphCanvas');
+        const dataEl = document.getElementById('link-graph-data');
+        if (!canvas || !dataEl) return;
+        const graphData = JSON.parse(dataEl.textContent);
+        const nodes = graphData.nodes || [];
+        const edges = graphData.edges || [];
+        if (!nodes.length) return;
 
-    const dpr = window.devicePixelRatio || 1;
-    const width = canvas.clientWidth || 960;
-    const height = 460;
-    canvas.width = width * dpr;
-    canvas.height = height * dpr;
-    canvas.style.width = width + 'px';
-    canvas.style.height = height + 'px';
+        const dpr = window.devicePixelRatio || 1;
+        const width = canvas.clientWidth || 960;
+        const height = 460;
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        canvas.style.width = width + 'px';
+        canvas.style.height = height + 'px';
 
-    const ctx = canvas.getContext('2d');
-    ctx.scale(dpr, dpr);
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
 
-    const cx = width / 2;
-    const cy = height / 2;
-    const rx = Math.max(180, Math.min(width * 0.31, 310));
-    const ry = 150;
+        const cx = width / 2;
+        const cy = height / 2;
+        const rx = Math.max(180, Math.min(width * 0.31, 310));
+        const ry = 150;
 
-    const pos = {};
-    const maxScore = Math.max.apply(null, nodes.map(function (n) { return n.score || 0.01; })) || 0.01;
-    nodes.forEach(function (n, idx) {
-        const angle = (2 * Math.PI * idx) / nodes.length - Math.PI / 2;
-        const r = 10 + 12 * ((n.score || 0) / maxScore);
-        pos[n.id] = {
-            angle: angle,
-            x: cx + rx * Math.cos(angle),
-            y: cy + ry * Math.sin(angle),
-            r: r,
-            label: n.label
-        };
-    });
+        const pos = {};
+        const maxScore = Math.max.apply(null, nodes.map(function (n) { return n.score || 0.01; })) || 0.01;
+        nodes.forEach(function (n, idx) {
+            const angle = (2 * Math.PI * idx) / nodes.length - Math.PI / 2;
+            const r = 10 + 12 * ((n.score || 0) / maxScore);
+            pos[n.id] = {
+                angle: angle,
+                x: cx + rx * Math.cos(angle),
+                y: cy + ry * Math.sin(angle),
+                r: r,
+                label: n.label
+            };
+        });
 
-    ctx.strokeStyle = 'rgba(99, 102, 241, 0.22)';
-    ctx.lineWidth = 1.1;
-    edges.forEach(function (e) {
-        const a = pos[e.from];
-        const b = pos[e.to];
-        if (!a || !b) return;
-        const dx = b.x - a.x;
-        const dy = b.y - a.y;
-        const dist = Math.hypot(dx, dy) || 1;
-        const ex = b.x - (dx / dist) * (b.r + 3);
-        const ey = b.y - (dy / dist) * (b.r + 3);
-        ctx.beginPath();
-        ctx.moveTo(a.x, a.y);
-        ctx.lineTo(ex, ey);
-        ctx.stroke();
+        ctx.strokeStyle = 'rgba(99, 102, 241, 0.22)';
+        ctx.lineWidth = 1.1;
+        edges.forEach(function (e) {
+            const a = pos[e.from];
+            const b = pos[e.to];
+            if (!a || !b) return;
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
+            const dist = Math.hypot(dx, dy) || 1;
+            const ex = b.x - (dx / dist) * (b.r + 3);
+            const ey = b.y - (dy / dist) * (b.r + 3);
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(ex, ey);
+            ctx.stroke();
 
-        const ang = Math.atan2(dy, dx);
-        ctx.beginPath();
-        ctx.moveTo(ex, ey);
-        ctx.lineTo(ex - 6 * Math.cos(ang - 0.38), ey - 6 * Math.sin(ang - 0.38));
-        ctx.lineTo(ex - 6 * Math.cos(ang + 0.38), ey - 6 * Math.sin(ang + 0.38));
-        ctx.closePath();
-        ctx.fillStyle = 'rgba(79, 70, 229, 0.42)';
-        ctx.fill();
-    });
+            const ang = Math.atan2(dy, dx);
+            ctx.beginPath();
+            ctx.moveTo(ex, ey);
+            ctx.lineTo(ex - 6 * Math.cos(ang - 0.38), ey - 6 * Math.sin(ang - 0.38));
+            ctx.lineTo(ex - 6 * Math.cos(ang + 0.38), ey - 6 * Math.sin(ang + 0.38));
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(79, 70, 229, 0.42)';
+            ctx.fill();
+        });
 
-    nodes.forEach(function (n, idx) {
-        const p = pos[n.id];
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, 2 * Math.PI);
-        ctx.fillStyle = idx === 0 ? '#4f46e5' : '#0ea5e9';
-        ctx.fill();
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = '#ffffff';
-        ctx.stroke();
+        nodes.forEach(function (n, idx) {
+            const p = pos[n.id];
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, 2 * Math.PI);
+            ctx.fillStyle = idx === 0 ? '#4f46e5' : '#0ea5e9';
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#ffffff';
+            ctx.stroke();
 
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 10px Inter, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(String(idx + 1), p.x, p.y);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 10px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(String(idx + 1), p.x, p.y);
 
-        const cosA = Math.cos(p.angle);
-        const sinA = Math.sin(p.angle);
-        const lx = p.x + cosA * (p.r + 12);
-        const ly = p.y + sinA * (p.r + 14);
-        ctx.fillStyle = '#1e293b';
-        ctx.font = '11px Inter, sans-serif';
-        ctx.textAlign = cosA > 0.25 ? 'left' : (cosA < -0.25 ? 'right' : 'center');
-        ctx.textBaseline = sinA > 0.5 ? 'top' : (sinA < -0.5 ? 'bottom' : 'middle');
-        ctx.fillText(p.label.slice(0, 22), lx, ly);
-    });
+            const cosA = Math.cos(p.angle);
+            const sinA = Math.sin(p.angle);
+            const lx = p.x + cosA * (p.r + 12);
+            const ly = p.y + sinA * (p.r + 14);
+            ctx.fillStyle = '#1e293b';
+            ctx.font = '11px Inter, sans-serif';
+            ctx.textAlign = cosA > 0.25 ? 'left' : (cosA < -0.25 ? 'right' : 'center');
+            ctx.textBaseline = sinA > 0.5 ? 'top' : (sinA < -0.5 ? 'bottom' : 'middle');
+            ctx.fillText(p.label.slice(0, 22), lx, ly);
+        });
+    }
+
+    drawLinkGraph();
+
+    const limitGroup = document.getElementById('linkGraphLimitGroup');
+    if (limitGroup) {
+        limitGroup.addEventListener('click', function (e) {
+            const link = e.target.closest('a[data-graph-n]');
+            if (!link) return;
+            e.preventDefault();
+            const val = link.getAttribute('data-graph-n');
+            const url = new URL(window.location.href);
+            url.searchParams.set('graph_n', val);
+            url.hash = '';
+            fetch(url.pathname + url.search, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin'
+            })
+                .then(function (resp) { return resp.ok ? resp.text() : null; })
+                .then(function (html) {
+                    if (!html) { window.location.href = link.href; return; }
+                    const doc = new DOMParser().parseFromString(html, 'text/html');
+                    const newDataEl = doc.getElementById('link-graph-data');
+                    const curDataEl = document.getElementById('link-graph-data');
+                    const newTitle = doc.getElementById('linkGraphTitle');
+                    const curTitle = document.getElementById('linkGraphTitle');
+                    if (newDataEl && curDataEl) {
+                        curDataEl.textContent = newDataEl.textContent;
+                    }
+                    if (newTitle && curTitle) {
+                        curTitle.textContent = newTitle.textContent;
+                    }
+                    limitGroup.querySelectorAll('a[data-graph-n]').forEach(function (a) {
+                        const active = a.getAttribute('data-graph-n') === val;
+                        a.classList.toggle('btn-primary', active);
+                        a.classList.toggle('btn-outline-secondary', !active);
+                    });
+                    drawLinkGraph();
+                })
+                .catch(function () { window.location.href = link.href; });
+        });
+    }
 })();
 
 document.addEventListener('click', function (e) {

@@ -90,6 +90,8 @@ def usage_detail_view(request, crawl_run_id):
             'crawl_runs': crawl_runs,
             'report': report,
             'source_filter': source_filter,
+            'num_visitors': request.session.get(f'usage_visitors_{crawl_run.id}', 25),
+            'timeout_minutes': request.session.get(f'usage_timeout_{crawl_run.id}', SESSION_TIMEOUT_DEFAULT),
             'top_pages': pages_page_obj,
             'top_transitions': trans_page_obj,
             'frequent_sequences': seq_page_obj,
@@ -130,6 +132,8 @@ def generate_usage_view(request, crawl_run_id):
         num_visitors=num_visitors,
         timeout_minutes=timeout_minutes,
     )
+    request.session[f'usage_visitors_{crawl_run.id}'] = num_visitors
+    request.session[f'usage_timeout_{crawl_run.id}'] = timeout_minutes
     messages.success(
         request,
         f"Synthetic Usage Mining complete for Crawl #{crawl_run.id}: {summary.events_ingested} events "
