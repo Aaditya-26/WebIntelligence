@@ -274,7 +274,7 @@ def crawl_results_view(request, crawl_run_id):
     pages_qs = (
         WebPage.objects.filter(crawl_run=crawl_run)
         .only('id', 'title', 'canonical_url', 'crawl_depth', 'status_code')
-        .annotate(content_preview=Left('content', 140))
+        .annotate(content_preview=Left('content', 220))
         .order_by('crawl_depth', 'id')
     )
     is_spa_shell = has_duplicate_spa_content_for_run(crawl_run)

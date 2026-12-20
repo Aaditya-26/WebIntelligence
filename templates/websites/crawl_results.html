@@ -184,7 +184,7 @@
                     <td class="text-start small font-mono text-break">
                         <a href="{{ item.obj.canonical_url }}" target="_blank" class="text-decoration-none">{{ item.obj.canonical_url }}</a>
                     </td>
-                    <td class="text-start small text-muted">{{ item.content_preview|default:item.obj.content|truncatechars:180 }}</td>
+                    <td class="text-start small text-muted">{{ item.content_preview|default:item.obj.content|truncatewords:22 }}</td>
                 </tr>
                 {% empty %}
                 <tr>

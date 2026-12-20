@@ -106,15 +106,16 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        document.querySelectorAll('form[data-loading]').forEach(function (form) {
-            form.addEventListener('submit', function () {
-                const btn = form.querySelector('button[type="submit"]');
-                if (btn && !btn.disabled) {
-                    btn.disabled = true;
-                    const label = btn.getAttribute('data-loading-text') || 'Processing...';
-                    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status"></span>' + label;
-                }
-            });
+        document.addEventListener('submit', function (e) {
+            const form = e.target;
+            if (!form || !form.matches || !form.matches('form[data-loading]')) return;
+            const btn = form.querySelector('button[type="submit"]') ||
+                (form.id ? document.querySelector('button[type="submit"][form="' + form.id + '"]') : null);
+            if (btn && !btn.disabled) {
+                btn.disabled = true;
+                const label = btn.getAttribute('data-loading-text') || 'Processing...';
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status"></span>' + label;
+            }
         });
         document.querySelectorAll('[data-auto-dismiss]').forEach(function (alertEl) {
             const delay = parseInt(alertEl.getAttribute('data-auto-dismiss'), 10) || 10000;
