@@ -70,26 +70,34 @@ class WebCrawler:
         """Perform an HTTP GET without auto-redirects and enforce MAX_RESPONSE_BYTES."""
         resp = self._session.get(url, timeout=self.timeout, allow_redirects=False, stream=True)
         try:
-            content_length = resp.headers.get('Content-Length')
-            if content_length and int(content_length) > MAX_RESPONSE_BYTES:
-                raise CrawlSafetyError(
-                    f"Response Content-Length ({content_length} bytes) exceeds {MAX_RESPONSE_BYTES} byte limit."
+            if resp.status_code in REDIRECT_STATUS_CODES and (resp.headers.get('Location') or resp.headers.get('location')):
+                return SimpleNamespace(
+                    status_code=resp.status_code,
+                    url=resp.url,
+                    headers=resp.headers,
+                    text='',
                 )
-        except ValueError:
-            pass
 
-        if resp.status_code in REDIRECT_STATUS_CODES and (resp.headers.get('Location') or resp.headers.get('location')):
-            resp.close()
-            return SimpleNamespace(
-                status_code=resp.status_code,
-                url=resp.url,
-                headers=resp.headers,
-                text='',
-            )
+            content_type = (resp.headers.get('Content-Type') or resp.headers.get('content-type') or '').lower()
+            if content_type and 'html' not in content_type and 'xhtml' not in content_type:
+                return SimpleNamespace(
+                    status_code=resp.status_code,
+                    url=resp.url,
+                    headers=resp.headers,
+                    text='',
+                )
 
-        chunks = []
-        total_bytes = 0
-        try:
+            try:
+                content_length = resp.headers.get('Content-Length')
+                if content_length and int(content_length) > MAX_RESPONSE_BYTES:
+                    raise CrawlSafetyError(
+                        f"Response Content-Length ({content_length} bytes) exceeds {MAX_RESPONSE_BYTES} byte limit."
+                    )
+            except ValueError:
+                pass
+
+            chunks = []
+            total_bytes = 0
             for chunk in resp.iter_content(chunk_size=16384):
                 if not chunk:
                     continue
@@ -99,7 +107,7 @@ class WebCrawler:
                         f"Response body exceeded {MAX_RESPONSE_BYTES} byte limit."
                     )
                 chunks.append(chunk)
-            encoding = resp.encoding or resp.apparent_encoding or 'utf-8'
+            encoding = resp.encoding or 'utf-8'
             text = b''.join(chunks).decode(encoding, errors='replace')
             return SimpleNamespace(
                 status_code=resp.status_code,
